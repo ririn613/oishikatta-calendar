@@ -1,0 +1,80 @@
+// 記録を1枚の画像にして送る。スマホの共有画面が使えるページではLINEなどを選べる。
+// 使えないページ（Claudeの中）では、公開ページに中身を渡して、そちらで画像を作って送る。
+{
+const A=window.app,$=i=>document.getElementById(i),FONT='"Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",sans-serif',inC=!!window.claude;
+const SEND='https://ririn613.github.io/oishikatta-calendar/#send=';
+let rec=null,blob=null,turn=0,imgs=[],dl=null;
+const day=r=>r.date.slice(0,4)+'年'+A.jp(r.date),on=i=>$(i).checked;
+const where=r=>on('svA')?[r.shop,r.area].filter(Boolean).join('　'):'',price=r=>r.price?r.price.toLocaleString('ja-JP')+'円':'';
+const words=r=>[`${r.name} ${'★'.repeat(r.star)} ${A.STAR[r.star]}`,where(r),[price(r),r.again?'また食べたい':''].filter(Boolean).join('・'),on('svM')?r.memo:'',day(r)].filter(Boolean).join('\n');
+async function load(u){const b=u.startsWith('data:')?null:await(await fetch(u)).blob(),o=b?URL.createObjectURL(b):u,i=new Image;try{i.src=o;await i.decode();return i}finally{if(b)URL.revokeObjectURL(o)}}
+async function photos(r){const out=[];for(const p of r.pics.slice(0,4))out.push(await load(p.data||await A.url(p.f)));return out}
+function wrap(g,t,w,max){const out=[''];for(const c of t){if(g.measureText(out.at(-1)+c).width>w){if(out.length===max){out[max-1]=out[max-1].slice(0,-1)+'…';break}out.push('')}out[out.length-1]+=c}return out}
+function cover(g,i,x,y,w,h){const k=Math.max(w/i.naturalWidth,h/i.naturalHeight),sw=w/k,sh=h/k;g.drawImage(i,(i.naturalWidth-sw)/2,(i.naturalHeight-sh)/2,sw,sh,x,y,w,h)}
+function draw(r,im){
+ const W=1080,X=40,IN=X+48,TW=W-IN*2,c=document.createElement('canvas'),g=c.getContext('2d'),f=(w,z)=>g.font=`${w} ${z}px ${FONT}`;
+ // 先に文字の行を決めて、高さを出す
+ const L=[],add=(t,w,z,col,max,gap)=>{if(!t)return;f(w,z);wrap(g,t.replace(/\s+/g,' '),TW,max).forEach((s,n)=>L.push({s,w,z,col,gap:n?z*.35:gap}))};
+ add(r.name,900,76,'#2a1712',2,0);add('★'.repeat(r.star)+'　'+A.STAR[r.star],900,46,'#a86400',1,30);
+ add(where(r),700,38,'#2a1712',2,30);add([r.genre,price(r)].filter(Boolean).join('・'),700,34,'#6e5750',1,20);
+ if(on('svM'))add(r.memo,700,38,'#2a1712',4,34);
+ const big=im[0]?Math.round(Math.min(1200,Math.max(640,1000*im[0].naturalHeight/im[0].naturalWidth))):230,sub=im.slice(1),sh=sub.length?(1000-12*(sub.length-1))/sub.length:0,small=sub.length?Math.min(sh,420)+12:0;
+ const text=L.reduce((a,l)=>a+l.gap+l.z*1.12,0),H=big+small+60+text+120;
+ c.width=W;c.height=Math.round(H+80);
+ g.fillStyle='#b92f1b';g.fillRect(0,0,W,c.height);
+ g.save();g.beginPath();g.roundRect(X,X,1000,H,32);g.fillStyle='#fff';g.fill();g.clip();
+ if(im[0]){cover(g,im[0],X,X,1000,big);sub.forEach((i,n)=>cover(g,i,X+n*(sh+12),X+big+12,sh,small-12))}
+ else{g.fillStyle=A.COL[A.G.indexOf(r.genre)]||A.COL[8];g.fillRect(X,X,1000,big);g.fillStyle='#fff';f(900,64);g.textAlign='center';g.fillText(r.genre,W/2,X+big/2+22);g.textAlign='left'}
+ g.restore();
+ if(r.again){f(900,40);const t='また食べたい',w=g.measureText(t).width+56;g.fillStyle='#f5b93c';g.beginPath();g.roundRect(X+1000-w-28,X+28,w,76,38);g.fill();g.fillStyle='#2a1712';g.fillText(t,X+1000-w,X+81)}
+ let y=X+big+small+60;for(const l of L){y+=l.gap;f(l.w,l.z);g.fillStyle=l.col;g.fillText(l.s,IN,y+l.z*.86);y+=l.z*1.12}
+ f(700,30);g.fillStyle='#6e5750';g.fillText(day(r),IN,X+H-44);g.textAlign='right';g.fillText('おいしかったカレンダー',W-IN,X+H-44);
+ return c;
+}
+// 公開ページに渡す中身。写真は小さくして1枚だけ。# より後ろはサーバーに送られない
+function mini(i){
+ for(const m of[640,480,360]){const k=Math.min(1,m/Math.max(i.naturalWidth,i.naturalHeight)),c=document.createElement('canvas');c.width=i.naturalWidth*k;c.height=i.naturalHeight*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);
+  for(const q of[.7,.5,.35]){const u=c.toDataURL('image/webp',q),v=u.startsWith('data:image/webp')?u:c.toDataURL('image/jpeg',q);if(v.length<42000)return v}}
+ return'';
+}
+const pack=(r,im)=>encodeURIComponent(JSON.stringify([r.date,r.name.slice(0,80),on('svA')?r.shop:'',on('svA')?r.area:'',r.genre,r.star,r.again?1:0,r.price,on('svM')?r.memo.slice(0,300):'',im[0]?mini(im[0]):'']));
+async function make(){
+ const r=rec,my=++turn;blob=null;$('svS').disabled=$('svD').disabled=true;$('svE').textContent='画像を作っています…';
+ const t=words(r);$('svL').href='https://line.me/R/share?text='+encodeURIComponent(t);$('svT').href='sms:?&body='+encodeURIComponent(t);$('svG').href=SEND+pack(r,[]);
+ let miss=false;
+ try{
+  await Promise.all([700,900].map(w=>document.fonts.load(`${w} 40px "Zen Kaku Gothic New"`,(t+r.genre+'おいしかったカレンダー').slice(0,400)).catch(()=>{})));
+  if(on('svP')&&r.pics.length&&!imgs.length)try{imgs=await photos(r)}catch{miss=true}
+  if(my!==turn)return;
+  const im=on('svP')?imgs:[],c=draw(r,im),b=await new Promise(ok=>c.toBlob(ok,'image/jpeg',.9));
+  if(my!==turn)return;if(!b)throw 0;
+  blob=b;$('svG').href=SEND+pack(r,im);URL.revokeObjectURL($('svI').src);$('svI').src=URL.createObjectURL(b);$('svS').disabled=$('svD').disabled=false;
+  $('svE').textContent=miss?'写真を読み込めなかったため、写真なしの画像です。':'';
+ }catch{if(my===turn)$('svE').textContent='画像を作れませんでした。文字で送ることはできます。'}
+}
+const name=()=>`oishikatta-${rec.date}.jpg`,file=()=>new File([blob],name(),{type:'image/jpeg'});
+const canShare=()=>{try{return!inC&&!!navigator.canShare?.({files:[new File(['x'],'x.jpg',{type:'image/jpeg'})]})}catch{return false}};
+function show(r){
+ rec=r;imgs=[];const a=(i,has)=>{$(i+'L').hidden=!has;$(i).checked=!!has};a('svP',r.pics.length);a('svA',r.shop||r.area);a('svM',r.memo);
+ $('svI').removeAttribute('src');$('svS').hidden=!canShare();$('svG').hidden=!inC;$('svD').hidden=inC&&!dl;if(!$('sv').open)$('sv').showModal();$('sv').scrollTop=0;make();
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-share]'),r=b&&A.find(b.dataset.share);if(r)show(r)});
+$('pvS').onclick=()=>{const r=A.open;$('pv').close();if(r)show(r)};
+for(const i of['svP','svA','svM'])$(i).onchange=make;
+$('svS').onclick=async()=>{try{await navigator.share({files:[file()]})}catch(e){if(e?.name!=='AbortError')$('svE').textContent='送れませんでした。「画像を保存」か「LINEに文字で送る」をお使いください。'}};
+$('svD').onclick=async()=>{if(!blob)return;
+ if(inC){try{await dl.save({filename:name(),data:blob});$('svE').textContent='保存しました。LINEなどで写真を選んで送れます。'}catch{$('svE').textContent='保存されませんでした。'}return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name();a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)};
+$('svC').onclick=async()=>{try{await navigator.clipboard.writeText(words(rec));$('svE').textContent='コピーしました。送りたいアプリに貼り付けてください。'}catch{$('svE').textContent='コピーできませんでした。'}};
+$('svX').onclick=()=>$('sv').close();$('sv').onclick=e=>{if(e.target===$('sv'))$('sv').close()};
+// 受け取った中身は画像にするだけで、この端末の記録には残さない
+function receive(){
+ if(inC||!location.hash.startsWith('#send='))return;
+ const t=location.hash.slice(6);history.replaceState(null,'','#calendar');
+ try{const[date,name,shop,area,genre,star,again,price,memo,pic]=JSON.parse(decodeURIComponent(t)),r=A.clean('',{date,name:String(name||'').slice(0,80),shop:String(shop||'').slice(0,80),area:String(area||'').slice(0,120),genre,star,again,price,memo:String(memo||'').slice(0,300)});
+  if(!A.okDate(r.date)||!r.name)return;
+  if(typeof pic==='string'&&pic.length<50000&&/^data:image\/(webp|jpeg);base64,[A-Za-z0-9+/=]+$/.test(pic))r.pics=[{data:pic}];show(r)}catch{}
+}
+addEventListener('hashchange',receive);receive();
+if(inC)window.claude.use('downloads').then(d=>{dl=d;if(d&&$('sv').open)$('svD').hidden=false}).catch(()=>{});
+}

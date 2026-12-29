@@ -49,7 +49,7 @@ function drawCal(mo){
   h+=`<button data-d="${k}" class="${r?'has':''} ${k===sel?'sel':''} ${k===td?'td':''}" aria-pressed="${k===sel}" aria-label="${M}月${d}日 ${esc(a.map(r=>r.name).join('、'))}"><i>${d}</i>${r?r.pics.length?img(r.pics[0].t):`<span ${c(r.genre)}>${esc(r.name)}</span>`:''}${a.length>1?`<u>${a.length}品</u>`:''}</button>`}
  const fd=document.activeElement?.dataset?.d;$('cal').innerHTML=h;if(fd)$('cal').querySelector(`[data-d="${fd}"]`)?.focus();
  $('day').textContent=jp(sel);
- $('list').innerHTML=mo.filter(r=>r.date===sel).sort((a,b)=>a.at-b.at).map(r=>`<li><b>${esc(r.name)}</b> ${stars(r.star)}<small>${info(r)}</small>${r.memo?`<small>${esc(r.memo)}</small>`:''}${map(r)}<div class="ph">${r.pics.map(p=>`<button data-v="${esc(r.id)}" aria-label="写真を大きく見る">${img(p.t)}</button>`).join('')}</div><div class="bt"><button data-e="${esc(r.id)}">直す</button><button data-x="${esc(r.id)}">消す</button></div></li>`).join('');
+ $('list').innerHTML=mo.filter(r=>r.date===sel).sort((a,b)=>a.at-b.at).map(r=>`<li><b>${esc(r.name)}</b> ${stars(r.star)}<small>${info(r)}</small>${r.memo?`<small>${esc(r.memo)}</small>`:''}${map(r)}<div class="ph">${r.pics.map(p=>`<button data-v="${esc(r.id)}" aria-label="写真を大きく見る">${img(p.t)}</button>`).join('')}</div><div class="bt"><button data-e="${esc(r.id)}">直す</button><button data-x="${esc(r.id)}">消す</button><button data-share="${esc(r.id)}">共有</button></div></li>`).join('');
 }
 const map=r=>r.area?`<a class="map" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&amp;query=${encodeURIComponent([r.shop,r.area].filter(Boolean).join(' '))}">地図で見る</a>`:'';
 const info=r=>[r.genre,r.shop,r.area,r.price?r.price.toLocaleString('ja-JP')+'円':'',r.again?'また食べたい':''].filter(Boolean).map(esc).join('・');
@@ -136,6 +136,7 @@ const start=async s=>{
   S=st;$('bk').hidden=!S.exportAll;$('save').disabled=false;formPics();draw()}
  catch{clearTimeout(slow);note('保存先を開けませんでした。プライベートモードになっていないかをご確認のうえ、ページを開き直してください。')}
 };
+window.app={find:id=>rows.find(r=>r.id===id),url,clean,okDate,jp,STAR,G,COL,get open(){return open}};
 const hot=window.claude?.hot;
 hot?.snapshot?.(()=>({sel,Y,M,edit,genre,star,again:$('again').checked,fp:fp.filter(p=>!p.blob),lost:fp.some(p=>p.blob),v:Object.fromEntries(['name','shop','area','memo','price','date'].map(i=>[i,$(i).value]))}));
 hot?.ready?hot.ready(start):start(hot?.data??{});
