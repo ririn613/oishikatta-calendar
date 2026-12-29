@@ -6,7 +6,7 @@ const SEND='https://ririn613.github.io/oishikatta-calendar/#send=';
 let rec=null,blob=null,turn=0,imgs=[],dl=null;
 const day=r=>r.date.slice(0,4)+'年'+A.jp(r.date),on=i=>$(i).checked;
 const where=r=>on('svA')?[r.shop,r.area].filter(Boolean).join('　'):'',price=r=>r.price?r.price.toLocaleString('ja-JP')+'円':'';
-const words=r=>[`${r.name} ${'★'.repeat(r.star)} ${A.STAR[r.star]}`,where(r),A.STAMP[r.star].map(m=>`【${m[0]}】`).join(''),price(r),on('svM')?r.memo:'',day(r)].filter(Boolean).join('\n');
+const words=r=>[`${r.name} ${'★'.repeat(r.star)} ${A.STAR[r.star]}`,where(r),A.stamps(r).map(i=>`【${A.STAMP[i][0].replace('|','')}】`).join(''),price(r),on('svM')?r.memo:'',day(r)].filter(Boolean).join('\n');
 async function load(u){const b=u.startsWith('data:')?null:await(await fetch(u)).blob(),o=b?URL.createObjectURL(b):u,i=new Image;try{i.src=o;await i.decode();return i}finally{if(b)URL.revokeObjectURL(o)}}
 async function photos(r){const out=[];for(const p of r.pics.slice(0,4))out.push(await load(p.data||await A.url(p.f)));return out}
 function wrap(g,t,w,max){const out=[''];for(const c of t){if(g.measureText(out.at(-1)+c).width>w){if(out.length===max){out[max-1]=out[max-1].slice(0,-1)+'…';break}out.push('')}out[out.length-1]+=c}return out}
@@ -24,14 +24,15 @@ function draw(r,im){
  g.fillStyle='#b92f1b';g.fillRect(0,0,W,c.height);
  g.save();g.beginPath();g.roundRect(X,X,1000,H,32);g.fillStyle='#fff';g.fill();g.clip();
  if(im[0]){cover(g,im[0],X,X,1000,big);sub.forEach((i,n)=>cover(g,i,X+n*(sh+12),X+big+12,sh,small-12))}
- else{g.fillStyle=A.COL[A.G.indexOf(r.genre)]||A.COL[8];g.fillRect(X,X,1000,big);g.fillStyle='#fff';f(900,60);g.fillText(r.genre,IN,X+big/2+22)}
+ else{g.fillStyle=A.COL[A.G.indexOf(r.genre)]||A.COL[8];g.fillRect(X,X,1000,big);g.fillStyle='#fff';f(900,Math.min(60,360/r.genre.length));g.fillText(r.genre,IN,X+big/2+22)}
  g.restore();
- // ★の数に合わせた丸い判子。写真の上でも読めるよう、白い紙に押した形にする
- A.STAMP[r.star].forEach(([t,k],n)=>{const R=im[0]?120:100,l=t.length>4?[t.slice(0,2),t.slice(2)]:[t];
-  g.save();g.translate(X+1000-R-30-n*(R*2+14),X+(im[0]?R+30:big/2));g.rotate(n?.12:-.2);g.textAlign='center';
-  g.shadowColor='#0006';g.shadowBlur=14;g.shadowOffsetY=5;g.fillStyle=k==='#b8860b'?'#f5b93c':'#fffdf6';g.beginPath();g.arc(0,0,R,0,7);g.fill();g.shadowColor='transparent';
-  const col=k==='#b8860b'?'#8c1c0d':k;g.strokeStyle=g.fillStyle=col;g.lineWidth=8;g.beginPath();g.arc(0,0,R-10,0,7);g.stroke();g.lineWidth=3;g.beginPath();g.arc(0,0,R-21,0,7);g.stroke();
-  const z=Math.min(R*.55,(R*2-58)/Math.max(...l.map(s=>s.length)));f(900,z);l.forEach((s,m)=>g.fillText(s,0,(m-(l.length-1)/2)*z*1.12+z*.36));g.restore()});
+ // 丸い判子。写真の上でも読めるよう、白か金の紙に押した形にする
+ const st=A.stamps(r),R=st.length>2?im[0]?108:84:im[0]?120:98;
+ st.forEach((id,n)=>{const[t,k]=A.STAMP[id],l=t.split('|'),gold=k==='gold',col={gold:'#8c1c0d',red:'#b92f1b',blue:'#1c57b5',green:'#2f6b1f'}[k];
+  g.save();g.translate(X+1000-R-28-n*(R*2+14),X+(im[0]?R+28:big/2));g.rotate([-.2,.12,-.1][n]);g.textAlign='center';
+  g.shadowColor='#0006';g.shadowBlur=14;g.shadowOffsetY=5;g.fillStyle=gold?'#f5b93c':'#fffdf6';g.beginPath();g.arc(0,0,R,0,7);g.fill();g.shadowColor='transparent';
+  g.strokeStyle=g.fillStyle=col;g.lineWidth=8;g.beginPath();g.arc(0,0,R-10,0,7);g.stroke();g.lineWidth=3;g.beginPath();g.arc(0,0,R-21,0,7);g.stroke();
+  const z=Math.min(R*.55,(R*2-56)/Math.max(...l.map(s=>s.length)));f(900,z);l.forEach((s,m)=>g.fillText(s,0,(m-(l.length-1)/2)*z*1.12+z*.36));g.restore()});
  let y=X+big+small+60;for(const l of L){y+=l.gap;f(l.w,l.z);g.fillStyle=l.col;g.fillText(l.s,IN,y+l.z*.86);y+=l.z*1.12}
  f(700,30);g.fillStyle='#6e5750';g.fillText(day(r),IN,X+H-44);g.textAlign='right';g.fillText('おいしかったカレンダー',W-IN,X+H-44);
  return c;
@@ -42,7 +43,7 @@ function mini(i){
   for(const q of[.7,.5,.35]){const u=c.toDataURL('image/webp',q),v=u.startsWith('data:image/webp')?u:c.toDataURL('image/jpeg',q);if(v.length<42000)return v}}
  return'';
 }
-const pack=(r,im)=>encodeURIComponent(JSON.stringify([r.date,r.name.slice(0,80),on('svA')?r.shop:'',on('svA')?r.area:'',r.genre,r.star,r.again?1:0,r.price,on('svM')?r.memo.slice(0,300):'',im[0]?mini(im[0]):'']));
+const pack=(r,im)=>encodeURIComponent(JSON.stringify([r.date,r.name.slice(0,80),on('svA')?r.shop:'',on('svA')?r.area:'',r.genre,r.star,A.stamps(r),r.price,on('svM')?r.memo.slice(0,300):'',im[0]?mini(im[0]):'']));
 async function make(){
  const r=rec,my=++turn;blob=null;$('svS').disabled=$('svD').disabled=true;$('svE').textContent='画像を作っています…';
  const t=words(r);$('svL').href='https://line.me/R/share?text='+encodeURIComponent(t);$('svT').href='sms:?&body='+encodeURIComponent(t);$('svG').href=SEND+pack(r,[]);
@@ -77,7 +78,7 @@ function receive(){
  if(inC||!location.hash.startsWith('#send='))return;
  const t=location.hash.slice(6);history.replaceState(null,'','#calendar');
  try{const[date,name,shop,area,genre,star,again,price,memo,pic]=JSON.parse(decodeURIComponent(t)),r=A.clean('',{date,name:String(name||'').slice(0,80),shop:String(shop||'').slice(0,80),area:String(area||'').slice(0,120),genre,star,again,price,memo:String(memo||'').slice(0,300)});
-  if(!A.okDate(r.date)||!r.name)return;
+  if(!A.okDate(r.date)||!r.name)return;if(Array.isArray(again))r.st=again.filter(i=>Number.isInteger(i)&&A.STAMP[i]);
   if(typeof pic==='string'&&pic.length<50000&&/^data:image\/(webp|jpeg);base64,[A-Za-z0-9+/=]+$/.test(pic))r.pics=[{data:pic}];show(r)}catch{}
 }
 addEventListener('hashchange',receive);receive();

@@ -5,9 +5,35 @@ const G=['和食','寿司・海鮮','麺類','肉料理','洋食','中華','カ�
 const COL=['#4d7a2a','#2563c9','#a86400','#a3283c','#7c4ddb','#b3400e','#8a6a00','#c93683','#6e5f5a'];
 const c=g=>`style="--c:${COL[G.indexOf(g)]||COL[8]}"`;
 const STAR=['','おいしい','かなりおいしい','最高'];
-// ★の数で自動で押されるスタンプ [文字, 色]
-const STAMP=[[],[['うまい！','#1c57b5']],[['また食べたい！','#b92f1b']],[['最高！','#b8860b'],['また食べたい！','#b92f1b']]];
-const marks=n=>STAMP[n].map(([t,k])=>`<mark class="${k==='#b8860b'?'hot':k==='#1c57b5'?'bl':''}">${t}</mark>`).join('');
+// 自動で押されるスタンプ [文字（|で改行）, 色, 付く条件の説明, 条件]。上にあるものほど優先し、1件に3つまで
+const HAS=(r,x)=>x.test((r.name+' '+r.memo).normalize('NFKC')),HOME=/^(家|自宅|うち|おうち|実家|自炊)$/;
+const STAMP=[
+ ['最高！','gold','★★★',r=>r.star===3],
+ ['また|食べたい！','red','★★',r=>r.star===2],
+ ['うまい！','blue','★',r=>r.star===1],
+ ['リピ|確定','red','同じお店の同じ料理を2回以上（★★以上）',r=>r.star>1&&tally.get(dish(r))>1],
+ ['常連','gold','同じお店で3回以上',r=>!!r.shop&&!HOME.test(r.shop)&&tally.get('s'+r.shop)>2],
+ ['ごほうび','gold','5,000円以上',r=>r.price>=5000],
+ ['コスパ|最強','green','700円以下で★★以上',r=>r.price>0&&r.price<=700&&r.star>1],
+ ['辛うま','red','料理名かメモに「激辛」「旨辛」「ピリ辛」など',r=>HAS(r,/激辛|大辛|旨辛|うま辛|ピリ辛|辛うま|スパイシー/)],
+ ['腹|いっぱい','blue','料理名かメモに「大盛り」「特盛」「食べ放題」など',r=>HAS(r,/大盛|特盛|メガ盛|デカ盛|食べ放題|満腹/)],
+ ['レア！','gold','料理名かメモに「限定」',r=>HAS(r,/限定/)],
+ ['おうち|ごはん','green','お店が「家」か、「手作り」「自炊」の記録',r=>HOME.test(r.shop)||HAS(r,/手作り|手づくり|自炊/)],
+ ['飯テロ','red','写真が3枚以上',r=>r.pics.length>2],
+ ['しみる〜','green','和食で★★以上',r=>r.star>1&&r.genre==='和食'],
+ ['海に|感謝','blue','寿司・海鮮で★★以上',r=>r.star>1&&r.genre==='寿司・海鮮'],
+ ['麺が|優勝','gold','麺類で★★以上',r=>r.star>1&&r.genre==='麺類'],
+ ['肉しか|勝たん','red','肉料理で★★以上',r=>r.star>1&&r.genre==='肉料理'],
+ ['ごちそう','gold','洋食で★★以上',r=>r.star>1&&r.genre==='洋食'],
+ ['白飯が|進む','red','中華で★★以上',r=>r.star>1&&r.genre==='中華'],
+ ['カレーは|正義','gold','カレーで★★以上',r=>r.star>1&&r.genre==='カレー'],
+ ['別腹','red','スイーツ・パンで★★以上',r=>r.star>1&&r.genre==='スイーツ・パン'],
+];
+let tally=new Map;const dish=r=>'d'+r.shop+'/'+r.name;
+const count=l=>{tally=new Map;for(const r of l)for(const k of['s'+r.shop,dish(r)])tally.set(k,(tally.get(k)||0)+1)};
+// 共有で受け取った記録は、送った側で付いていたスタンプ（番号）をそのまま使う
+const stamps=r=>(r.st||STAMP.flatMap((s,i)=>s[3](r)?[i]:[])).slice(0,3);
+const mark=i=>`<mark class="${STAMP[i][1]}">${STAMP[i][0].replace('|','')}</mark>`,marks=r=>stamps(r).map(mark).join('');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const pad=n=>String(n).padStart(2,'0'),key=(y,m,d)=>y+'-'+pad(m)+'-'+pad(d);
 const today=()=>{const d=new Date;return key(d.getFullYear(),d.getMonth()+1,d.getDate())};
@@ -52,7 +78,7 @@ function drawCal(mo){
   h+=`<button data-d="${k}" class="${r?'has':''} ${k===sel?'sel':''} ${k===td?'td':''}" aria-pressed="${k===sel}" aria-label="${M}月${d}日 ${esc(a.map(r=>r.name).join('、'))}"><i>${d}</i>${r?r.pics.length?img(r.pics[0].t):`<span ${c(r.genre)}>${esc(r.name)}</span>`:''}${a.length>1?`<u>${a.length}品</u>`:''}</button>`}
  const fd=document.activeElement?.dataset?.d;$('cal').innerHTML=h;if(fd)$('cal').querySelector(`[data-d="${fd}"]`)?.focus();
  $('day').textContent=jp(sel);
- $('list').innerHTML=mo.filter(r=>r.date===sel).sort((a,b)=>a.at-b.at).map(r=>`<li><b>${esc(r.name)}</b> ${stars(r.star)}<div>${marks(r.star)}</div><small>${info(r)}</small>${r.memo?`<small>${esc(r.memo)}</small>`:''}${map(r)}<div class="ph">${r.pics.map(p=>`<button data-v="${esc(r.id)}" aria-label="写真を大きく見る">${img(p.t)}</button>`).join('')}</div><div class="bt"><button data-e="${esc(r.id)}">直す</button><button data-x="${esc(r.id)}">消す</button><button data-share="${esc(r.id)}">共有</button></div></li>`).join('');
+ $('list').innerHTML=mo.filter(r=>r.date===sel).sort((a,b)=>a.at-b.at).map(r=>`<li><b>${esc(r.name)}</b> ${stars(r.star)}<div>${marks(r)}</div><small>${info(r)}</small>${r.memo?`<small>${esc(r.memo)}</small>`:''}${map(r)}<div class="ph">${r.pics.map(p=>`<button data-v="${esc(r.id)}" aria-label="写真を大きく見る">${img(p.t)}</button>`).join('')}</div><div class="bt"><button data-e="${esc(r.id)}">直す</button><button data-x="${esc(r.id)}">消す</button><button data-share="${esc(r.id)}">共有</button></div></li>`).join('');
 }
 const map=r=>r.area?`<a class="map" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&amp;query=${encodeURIComponent([r.shop,r.area].filter(Boolean).join(' '))}">地図で見る</a>`:'';
 const info=r=>[r.genre,r.shop,r.area,r.price?r.price.toLocaleString('ja-JP')+'円':''].filter(Boolean).map(esc).join('・');
@@ -61,12 +87,13 @@ function drawAll(){
  $('flt').innerHTML=chip(['','again',...G.filter(g=>g===flt||rows.some(r=>r.genre===g))],'f',flt,x=>x===''?'すべて':x==='again'?'また食べたい':x,1);
  const n=s=>s.normalize('NFKC').toLowerCase(),w=n($('q').value).split(/\s+/).filter(Boolean);
  const l=rows.filter(r=>(!flt||(flt==='again'?r.again:r.genre===flt))&&w.every(x=>n([r.name,r.shop,r.area,r.memo,r.genre].join(' ')).includes(x))).sort((a,b)=>(ord==='star'?b.star-a.star:0)||b.date.localeCompare(a.date)||b.at-a.at);
- $('al').innerHTML=l.map(r=>`<button data-v="${esc(r.id)}"><div ${c(r.genre)}>${r.pics.length?img(r.pics[0].t):esc(r.genre)}</div><b>${esc(r.name)}</b>${stars(r.star)}<br>${marks(r.star)}<small>${esc(r.date.replaceAll('-','/'))}${r.shop?'<br>'+esc(r.shop):''}${r.area?'<br>'+esc(r.area):''}</small></button>`).join('')||`<p>${rows.length?'当てはまる記録はありません。':'まだ記録がありません。カレンダーで日付を選んで記録すると、ここに並びます。'}</p>`;
+ $('al').innerHTML=l.map(r=>`<button data-v="${esc(r.id)}"><div ${c(r.genre)}>${r.pics.length?img(r.pics[0].t):esc(r.genre)}</div><b>${esc(r.name)}</b>${stars(r.star)}<br>${marks(r)}<small>${esc(r.date.replaceAll('-','/'))}${r.shop?'<br>'+esc(r.shop):''}${r.area?'<br>'+esc(r.area):''}</small></button>`).join('')||`<p>${rows.length?'当てはまる記録はありません。':'まだ記録がありません。カレンダーで日付を選んで記録すると、ここに並びます。'}</p>`;
 }
 function drawSum(){
  const cnt=f=>{const m=new Map;for(const r of rows){const k=f(r);if(k)m.set(k,(m.get(k)||0)+1)}return[...m].sort((a,b)=>b[1]-a[1]).slice(0,10)};
  const bars=(l,s)=>l.map(([k,n])=>`<div class="bar"><span>${esc(k)}</span><div style="width:${n/l[0][1]*100}%;${s?`background:${COL[G.indexOf(k)]}`:''}"></div><b>${n}品</b></div>`).join('')||'<p>まだ記録がありません。</p>';
  $('byG').innerHTML=bars(cnt(r=>r.genre),1);$('byS').innerHTML=bars(cnt(r=>r.shop));$('byA').innerHTML=bars(cnt(r=>r.area));
+ const got=rows.flatMap(stamps);$('stL').innerHTML=STAMP.map((s,i)=>{const n=got.filter(x=>x===i).length;return`<li class="${n?'':'no'}">${mark(i)}<b>${n?n+'個':'まだ'}</b><small>${s[2]}</small></li>`}).join('');
 }
 function setForm(r){
  for(const p of fp)if(p.blob)URL.revokeObjectURL(p.url);
@@ -112,7 +139,7 @@ $('f').onsubmit=async e=>{
 document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-v],[data-e],[data-x]');if(!b)return;const r=rows.find(r=>r.id===(b.dataset.v||b.dataset.e||b.dataset.x));if(!r||busy)return;
  if(b.dataset.e)return startEdit(r);
- if(b.dataset.v){open=r;$('pvP').innerHTML=r.pics.map(p=>img(p.f)).join('');$('pvT').innerHTML=`<h2>${esc(r.name)} ${stars(r.star)}</h2>${marks(r.star)}<small>${esc(r.date.slice(0,4))}年${jp(r.date)}</small><small>${info(r)}</small>${r.memo?`<p>${esc(r.memo)}</p>`:''}${map(r)}`;$('pv').showModal();$('pv').scrollTop=0;return hydrate()}
+ if(b.dataset.v){open=r;$('pvP').innerHTML=r.pics.map(p=>img(p.f)).join('');$('pvT').innerHTML=`<h2>${esc(r.name)} ${stars(r.star)}</h2>${marks(r)}<small>${esc(r.date.slice(0,4))}年${jp(r.date)}</small><small>${info(r)}</small>${r.memo?`<p>${esc(r.memo)}</p>`:''}${map(r)}`;$('pv').showModal();$('pv').scrollTop=0;return hydrate()}
  try{b.disabled=true;await S.del(r.id);if(edit===r.id)setForm(null);if(gone)drop(gone.pics);gone=r;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>{$('toast').hidden=true;if(gone===r){gone=null;drop(r.pics)}},8000);draw()}
  catch{b.disabled=false;note('消せませんでした。もう一度お試しください。')}
 });
@@ -121,6 +148,9 @@ $('pvX').onclick=()=>$('pv').close();$('pv').onclick=e=>{if(e.target===$('pv'))$
 $('q').oninput=()=>{drawAll();hydrate()};
 $('ord').onclick=e=>{const b=e.target.closest('[data-o]');if(b){ord=b.dataset.o;draw()}};$('flt').onclick=e=>{const b=e.target.closest('[data-f]');if(b){flt=b.dataset.f;draw()}};
 addEventListener('hashchange',()=>{draw();scrollTo(0,0)});
+// 文字を入力している間は下のメニューを隠す。押している途中で戻すとタップを横取りするので、少し待って戻す
+let ty=0;const typing=()=>!!document.activeElement?.matches('input:not([type=file],[type=checkbox])'),bar=()=>{clearTimeout(ty);if(typing())document.body.classList.add('ty');else ty=setTimeout(()=>document.body.classList.toggle('ty',typing()),400)};
+for(const t of['focusin','focusout','pointerdown','pointerup'])addEventListener(t,()=>setTimeout(bar),true);
 // スマホではカレンダーを1画面ぴったりにする
 const fit=new ResizeObserver(()=>{const s=document.documentElement.style,t=document.querySelector('.tabs').offsetHeight;if(t){s.setProperty('--tb',t+'px');s.setProperty('--hh',document.querySelector('header').offsetHeight+$('note').offsetHeight+t+'px')}});
 for(const e of[document.querySelector('.tabs'),document.querySelector('header'),$('note')])fit.observe(e);
@@ -135,11 +165,11 @@ const start=async s=>{
  if(s?.v){edit=s.edit;genre=s.genre;star=s.star;fp=s.fp;for(const i in s.v)$(i).value=s.v[i];formState();formChips();if(s.lost)fail('画面が新しくなったため、写真をもう一度選んでください。')}
  draw();
  const slow=setTimeout(()=>note('記録をまだ読み込めていません。通信の状態をご確認ください。'),10000);
- try{const st=await window.makeStore((l,ok)=>{rows=l.map(([id,v])=>clean(id,v)).filter(r=>okDate(r.date));if(ok){clearTimeout(slow);note('')}draw();formState()},()=>{clearTimeout(slow);note('保存先につながりません。ページを開き直してください。');$('save').disabled=true});
+ try{const st=await window.makeStore((l,ok)=>{rows=l.map(([id,v])=>clean(id,v)).filter(r=>okDate(r.date));count(rows);if(ok){clearTimeout(slow);note('')}draw();formState()},()=>{clearTimeout(slow);note('保存先につながりません。ページを開き直してください。');$('save').disabled=true});
   S=st;$('bk').hidden=!S.exportAll;$('save').disabled=false;formPics();draw()}
  catch{clearTimeout(slow);note('保存先を開けませんでした。プライベートモードになっていないかをご確認のうえ、ページを開き直してください。')}
 };
-window.app={find:id=>rows.find(r=>r.id===id),url,clean,okDate,jp,STAR,STAMP,G,COL,get open(){return open}};
+window.app={find:id=>rows.find(r=>r.id===id),url,clean,okDate,jp,STAR,STAMP,stamps,G,COL,get open(){return open}};
 const hot=window.claude?.hot;
 hot?.snapshot?.(()=>({sel,Y,M,edit,genre,star,fp:fp.filter(p=>!p.blob),lost:fp.some(p=>p.blob),v:Object.fromEntries(['name','shop','area','memo','price','date'].map(i=>[i,$(i).value]))}));
 hot?.ready?hot.ready(start):start(hot?.data??{});
