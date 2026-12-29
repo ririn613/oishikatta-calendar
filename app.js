@@ -120,12 +120,12 @@ $('f').onsubmit=async e=>{
 document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-v],[data-e],[data-x]');if(!b)return;const r=rows.find(r=>r.id===(b.dataset.v||b.dataset.e||b.dataset.x));if(!r||busy)return;
  if(b.dataset.e)return startEdit(r);
- if(b.dataset.v){open=r;$('pvP').innerHTML=r.pics.map(p=>img(p.f)).join('');$('pvT').innerHTML=`<h2>${esc(r.name)} ${stars(r.star)}</h2>${marks(r)}<small>${esc(r.date.slice(0,4))}年${jp(r.date)}</small><small>${info(r)}</small>${r.memo?`<p>${esc(r.memo)}</p>`:''}${map(r)}`;$('pv').showModal();$('pv').scrollTop=0;return hydrate()}
+ if(b.dataset.v){open=r;$('pvP').innerHTML=r.pics.map(p=>img(p.f)).join('');$('pvT').innerHTML=`<h2>${esc(r.name)} ${stars(r.star)}</h2>${marks(r)}<small>${esc(r.date.slice(0,4))}年${jp(r.date)}</small><small>${info(r)}</small>${r.memo?`<p>${esc(r.memo)}</p>`:''}${map(r)}`;$('pvC').hidden=!$('vCal').hidden;$('pv').showModal();$('pv').scrollTop=0;return hydrate()}
  try{b.disabled=true;await S.del(r.id);if(edit===r.id)setForm(null);if(gone)drop(gone.pics);gone=r;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>{$('toast').hidden=true;if(gone===r){gone=null;drop(r.pics)}},8000);draw()}
  catch{b.disabled=false;note('消せませんでした。もう一度お試しください。')}
 });
 $('undo').onclick=async()=>{if(!gone)return;clearTimeout(tt);const{id,...v}=gone;try{await S.put(id,v);gone=null;$('toast').hidden=true}catch{note('元に戻せませんでした。もう一度お試しください。')}};
-$('pvX').onclick=()=>$('pv').close();$('pv').onclick=e=>{if(e.target===$('pv'))$('pv').close()};$('pvE').onclick=()=>{$('pv').close();if(open&&!busy)startEdit(open)};
+$('pvX').onclick=()=>$('pv').close();$('pv').onclick=e=>{if(e.target===$('pv'))$('pv').close()};$('pvC').onclick=()=>{$('pv').close();if(!open||busy)return;const d=open.date;location.hash='calendar';go(d);setTimeout(()=>to($(innerWidth<=820?'day':'cs')),80)};$('pvE').onclick=()=>{$('pv').close();if(open&&!busy)startEdit(open)};
 $('q').oninput=()=>{drawAll();hydrate()};
 $('ord').onclick=e=>{const b=e.target.closest('[data-o]');if(b){ord=b.dataset.o;draw()}};$('flt').onclick=e=>{const b=e.target.closest('[data-f]');if(b){flt=b.dataset.f;draw()}};
 addEventListener('hashchange',()=>{draw();scrollTo(0,0)});
