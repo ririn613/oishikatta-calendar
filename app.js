@@ -56,7 +56,9 @@ function drawCal(mo){
  $('day').textContent=jp(sel);
  $('list').innerHTML=mo.filter(r=>r.date===sel).sort((a,b)=>a.at-b.at).map(r=>`<li><b>${esc(r.name)}</b> ${stars(r.star)}<div>${marks(r)}</div><small>${info(r)}</small>${r.memo?`<small>${esc(r.memo)}</small>`:''}${map(r)}<div class="ph">${r.pics.map(p=>`<button data-v="${esc(r.id)}" aria-label="写真を大きく見る">${img(p.t)}</button>`).join('')}</div><div class="bt"><button data-e="${esc(r.id)}">直す</button><button data-x="${esc(r.id)}">消す</button><button data-share="${esc(r.id)}">共有</button></div></li>`).join('');
 }
-const map=r=>r.area?`<a class="map" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&amp;query=${encodeURIComponent([r.shop,r.area].filter(Boolean).join(' '))}">地図で見る</a>`:'';
+// お店か場所があれば地図のリンクを作る。家で食べた記録には付けない
+const HOME=/^(家|自宅|うち|おうち|実家|自炊)$/,mapUrl=r=>(r.shop||r.area)&&!HOME.test(r.shop)?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent([r.shop,r.area].filter(Boolean).join(' ')):'';
+const map=r=>mapUrl(r)?`<a class="map" target="_blank" rel="noopener" href="${esc(mapUrl(r))}">地図で見る</a>`:'';
 const info=r=>[r.genre,r.shop,r.area,r.price?r.price.toLocaleString('ja-JP')+'円':''].filter(Boolean).map(esc).join('・');
 function drawAll(){
  $('ord').innerHTML=chip(['new','star'],'o',ord,x=>x==='new'?'新しい順':'おいしい順');
@@ -146,7 +148,7 @@ const start=async s=>{
   S=st;$('bk').hidden=!S.exportAll;$('save').disabled=false;formPics();draw()}
  catch{clearTimeout(slow);note('保存先を開けませんでした。プライベートモードになっていないかをご確認のうえ、ページを開き直してください。')}
 };
-window.app={find:id=>rows.find(r=>r.id===id),url,clean,okDate,jp,STAR,STAMP,SN,G,COL,get open(){return open}};
+window.app={mapUrl,find:id=>rows.find(r=>r.id===id),url,clean,okDate,jp,STAR,STAMP,SN,G,COL,get open(){return open}};
 const hot=window.claude?.hot;
 hot?.snapshot?.(()=>({sel,Y,M,edit,genre,star,st,fp:fp.filter(p=>!p.blob),lost:fp.some(p=>p.blob),v:Object.fromEntries(['name','shop','area','memo','price','date'].map(i=>[i,$(i).value]))}));
 hot?.ready?hot.ready(start):start(hot?.data??{});

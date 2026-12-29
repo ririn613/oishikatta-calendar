@@ -6,7 +6,8 @@ const SEND='https://ririn613.github.io/oishikatta-calendar/#send=';
 let rec=null,blob=null,turn=0,imgs=[],dl=null;
 const day=r=>r.date.slice(0,4)+'年'+A.jp(r.date),on=i=>$(i).checked;
 const where=r=>on('svA')?[r.shop,r.area].filter(Boolean).join('　'):'',price=r=>r.price?r.price.toLocaleString('ja-JP')+'円':'';
-const words=r=>[`${r.name} ${'★'.repeat(r.star)} ${A.STAR[r.star]}`,where(r),r.st.map(t=>`【${t}】`).join(''),price(r),on('svM')?r.memo:'',day(r)].filter(Boolean).join('\n');
+const mapT=r=>on('svA')&&A.mapUrl(r)?'地図 '+A.mapUrl(r):'';
+const words=r=>[`${r.name} ${'★'.repeat(r.star)} ${A.STAR[r.star]}`,where(r),r.st.map(t=>`【${t}】`).join(''),price(r),on('svM')?r.memo:'',day(r),mapT(r)].filter(Boolean).join('\n');
 async function load(u){const b=u.startsWith('data:')?null:await(await fetch(u)).blob(),o=b?URL.createObjectURL(b):u,i=new Image;try{i.src=o;await i.decode();return i}finally{if(b)URL.revokeObjectURL(o)}}
 async function photos(r){const out=[];for(const p of r.pics.slice(0,4))out.push(await load(p.data||await A.url(p.f)));return out}
 function wrap(g,t,w,max){const out=[''];for(const c of t){if(g.measureText(out.at(-1)+c).width>w){if(out.length===max){out[max-1]=out[max-1].slice(0,-1)+'…';break}out.push('')}out[out.length-1]+=c}return out}
@@ -47,6 +48,7 @@ const pack=(r,im)=>encodeURIComponent(JSON.stringify([r.date,r.name.slice(0,80),
 async function make(){
  const r=rec,my=++turn;blob=null;$('svS').disabled=$('svD').disabled=true;$('svE').textContent='画像を作っています…';
  const t=words(r);$('svL').href='https://line.me/R/share?text='+encodeURIComponent(t);$('svT').href='sms:?&body='+encodeURIComponent(t);$('svG').href=SEND+pack(r,[]);
+ $('svK').hidden=!mapT(r);$('svK').href='https://line.me/R/share?text='+encodeURIComponent([r.name,where(r),mapT(r)].filter(Boolean).join('\n'));
  let miss=false;
  try{
   await Promise.all([700,900].map(w=>document.fonts.load(`${w} 40px "Zen Kaku Gothic New"`,(t+r.genre+'おいしかったカレンダー').slice(0,400)).catch(()=>{})));
@@ -67,7 +69,7 @@ function show(r){
 document.addEventListener('click',e=>{const b=e.target.closest('[data-share]'),r=b&&A.find(b.dataset.share);if(r)show(r)});
 $('pvS').onclick=()=>{const r=A.open;$('pv').close();if(r)show(r)};
 for(const i of['svP','svA','svM'])$(i).onchange=make;
-$('svS').onclick=async()=>{try{await navigator.share({files:[file()]})}catch(e){if(e?.name!=='AbortError')$('svE').textContent='送れませんでした。「画像を保存」か「LINEに文字で送る」をお使いください。'}};
+$('svS').onclick=async()=>{try{const d={files:[file()]},t=mapT(rec);if(t){const m={...d,text:t};if(navigator.canShare(m))d.text=t}await navigator.share(d)}catch(e){if(e?.name!=='AbortError')$('svE').textContent='送れませんでした。「画像を保存」か「LINEに文字で送る」をお使いください。'}};
 $('svD').onclick=async()=>{if(!blob)return;
  if(inC){try{await dl.save({filename:name(),data:blob});$('svE').textContent='保存しました。LINEなどで写真を選んで送れます。'}catch{$('svE').textContent='保存されませんでした。'}return}
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name();a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)};
