@@ -23,7 +23,7 @@ function draw(r,im){
  const big=im[0]?Math.round(Math.min(1200,Math.max(640,1000*im[0].naturalHeight/im[0].naturalWidth))):230,sub=im.slice(1),sh=sub.length?(1000-12*(sub.length-1))/sub.length:0,small=sub.length?Math.min(sh,420)+12:0;
  const text=L.reduce((a,l)=>a+l.gap+l.z*1.12,0),H=big+small+60+text+120;
  c.width=W;c.height=Math.round(H+80);
- g.fillStyle='#b92f1b';g.fillRect(0,0,W,c.height);
+ g.fillStyle='#ffb238';g.fillRect(0,0,W,c.height);
  g.save();g.beginPath();g.roundRect(X,X,1000,H,32);g.fillStyle='#fff';g.fill();g.clip();
  if(im[0]){cover(g,im[0],X,X,1000,big);sub.forEach((i,n)=>cover(g,i,X+n*(sh+12),X+big+12,sh,small-12))}
  else{g.fillStyle=A.COL[A.G.indexOf(r.genre)]||A.COL[8];g.fillRect(X,X,1000,big);g.fillStyle='#fff';f(900,Math.min(60,360/r.genre.length));g.fillText(r.genre,IN,X+big/2+22)}
