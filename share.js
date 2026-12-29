@@ -76,6 +76,10 @@ $('svD').onclick=async()=>{if(!blob)return;
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name();a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)};
 $('svC').onclick=async()=>{try{await navigator.clipboard.writeText(words(rec));$('svE').textContent='コピーしました。送りたいアプリに貼り付けてください。'}catch{$('svE').textContent='コピーできませんでした。'}};
 $('svX').onclick=()=>$('sv').close();$('sv').onclick=e=>{if(e.target===$('sv'))$('sv').close()};
+// このアプリのリンクを送る。QRコードは決まったURLなので、ページに書き込んである
+$('apO').onclick=()=>{$('apE').textContent='';$('ap').showModal();$('ap').scrollTop=0};
+$('apC').onclick=async()=>{try{await navigator.clipboard.writeText($('apU').textContent);$('apE').textContent='コピーしました。'}catch{$('apE').textContent='コピーできませんでした。上のリンクを長押ししてコピーしてください。'}};
+$('apX').onclick=()=>$('ap').close();$('ap').onclick=e=>{if(e.target===$('ap'))$('ap').close()};
 // 受け取った中身は画像にするだけで、この端末の記録には残さない
 function receive(){
  if(inC||!location.hash.startsWith('#send='))return;
