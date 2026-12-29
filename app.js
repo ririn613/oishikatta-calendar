@@ -16,7 +16,7 @@ const okDate=s=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(s);if(!m)return false;co
 const num=s=>{const t=String(s??'').normalize('NFKC').replace(/[,\s円¥]/g,'');return t===''?0:/^\d{1,8}$/.test(t)?+t:NaN};
 const okId=p=>/^[\w.~:@+-]+$/.test(p);
 // 保存されている値は、形を整えてから使う
-const clean=(id,v)=>({id,date:String(v.date),name:String(v.name||''),shop:String(v.shop||''),area:String(v.area||''),genre:G.includes(v.genre)?v.genre:'その他',star:Math.min(3,Math.max(1,v.star|0)),st:[...new Set(Array.isArray(v.st)?v.st:v.again===true?[AG]:[])].filter(t=>SN.includes(t)).slice(0,MAX),price:num(v.price)||0,memo:String(v.memo||''),at:Number(v.at)||0,
+const clean=(id,v)=>({id,date:String(v.date),name:String(v.name||''),shop:String(v.shop||''),area:String(v.area||''),tel:/^[\d+() -]{6,20}$/.test(v.tel||'')?String(v.tel):'',genre:G.includes(v.genre)?v.genre:'その他',star:Math.min(3,Math.max(1,v.star|0)),st:[...new Set(Array.isArray(v.st)?v.st:v.again===true?[AG]:[])].filter(t=>SN.includes(t)).slice(0,MAX),price:num(v.price)||0,memo:String(v.memo||''),at:Number(v.at)||0,
  pics:(Array.isArray(v.pics)?v.pics:[]).map(p=>({f:String(p?.f),t:String(p?.t)})).filter(p=>okId(p.f)&&okId(p.t))});
 let S=null,rows=[],sel=today(),Y=+sel.slice(0,4),M=+sel.slice(5,7),edit=null,genre=G[0],star=2,st=[],fp=[],busy=false,gone=null,tt=0,open=null,ord='new',flt='';
 const note=t=>{$('note').hidden=!t;$('noteT').textContent=t||''};
@@ -58,7 +58,7 @@ function drawCal(mo){
 }
 // お店か場所があれば地図のリンクを作る。家で食べた記録には付けない
 const HOME=/^(家|自宅|うち|おうち|実家|自炊)$/,mapUrl=r=>(r.shop||r.area)&&!HOME.test(r.shop)?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent([r.shop,r.area].filter(Boolean).join(' ')):'';
-const map=r=>mapUrl(r)?`<a class="map" target="_blank" rel="noopener" href="${esc(mapUrl(r))}">地図で見る</a>`:'';
+const map=r=>mapUrl(r)||r.tel?'<div>'+(mapUrl(r)?`<a class="map" target="_blank" rel="noopener" href="${esc(mapUrl(r))}">地図で見る</a>`:'')+(r.tel?`<a class="map" href="tel:${esc(r.tel.replace(/[^\d+]/g,''))}">電話 ${esc(r.tel)}</a>`:'')+'</div>':'';
 const info=r=>[r.genre,r.shop,r.area,r.price?r.price.toLocaleString('ja-JP')+'円':''].filter(Boolean).map(esc).join('・');
 function drawAll(){
  $('ord').innerHTML=chip(['new','star'],'o',ord,x=>x==='new'?'新しい順':'おいしい順');
@@ -67,22 +67,24 @@ function drawAll(){
  const l=rows.filter(r=>(!flt||(r.genre===flt||r.st.includes(flt)))&&w.every(x=>n([r.name,r.shop,r.area,r.memo,r.genre,...r.st].join(' ')).includes(x))).sort((a,b)=>(ord==='star'?b.star-a.star:0)||b.date.localeCompare(a.date)||b.at-a.at);
  $('al').innerHTML=l.map(r=>`<button data-v="${esc(r.id)}"><div ${c(r.genre)}>${r.pics.length?img(r.pics[0].t):esc(r.genre)}</div><b>${esc(r.name)}</b>${stars(r.star)}<br>${marks(r)}<small>${esc(r.date.replaceAll('-','/'))}${r.shop?'<br>'+esc(r.shop):''}${r.area?'<br>'+esc(r.area):''}</small></button>`).join('')||`<p>${rows.length?'当てはまる記録はありません。':'まだ記録がありません。カレンダーで日付を選んで記録すると、ここに並びます。'}</p>`;
 }
+// 住所は市町村までにまとめて数える
+const town=t=>{const s=t.replace(/^〒?\d{3}-?\d{4}\s*/,'').replace(/^(東京都|北海道|(?:京都|大阪)府|.{2,3}県)\s*/,'');return/^(四日市市|廿日市市|野々市市|東村山市|武蔵村山市|十日町市|大町市|村上市|村山市|羽村市|大村市|田村市)/.exec(s)?.[0]||/^\S+?[市区町村]/.exec(s)?.[0]||t};
 function drawSum(){
  const cnt=f=>{const m=new Map;for(const r of rows){const k=f(r);if(k)m.set(k,(m.get(k)||0)+1)}return[...m].sort((a,b)=>b[1]-a[1]).slice(0,10)};
  const bars=(l,s)=>l.map(([k,n])=>`<div class="bar"><span>${esc(k)}</span><div style="width:${n/l[0][1]*100}%;${s?`background:${COL[G.indexOf(k)]}`:''}"></div><b>${n}品</b></div>`).join('')||'<p>まだ記録がありません。</p>';
- $('byG').innerHTML=bars(cnt(r=>r.genre),1);$('byS').innerHTML=bars(cnt(r=>r.shop));$('byA').innerHTML=bars(cnt(r=>r.area));
+ $('byG').innerHTML=bars(cnt(r=>r.genre),1);$('byS').innerHTML=bars(cnt(r=>r.shop));$('byA').innerHTML=bars(cnt(r=>town(r.area)));
  const got=SN.map(t=>[t,rows.filter(r=>r.st.includes(t)).length]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);$('stL').innerHTML=got.map(([t,n])=>`<li>${mark(t)}<b>${n}個</b></li>`).join('')||'<li>まだありません。記録するときに選べます。</li>';
 }
 function setForm(r){
  for(const p of fp)if(p.blob)URL.revokeObjectURL(p.url);
  edit=r?r.id:null;fp=r?r.pics.map(p=>({...p})):[];genre=r?r.genre:genre;star=r?r.star:2;st=r?[...r.st]:[];
- $('name').value=r?r.name:'';$('shop').value=r?r.shop:'';$('area').value=r?r.area:'';$('memo').value=r?r.memo:'';$('price').value=r?.price||'';$('date').value=r?r.date:sel;
+ $('name').value=r?r.name:'';$('shop').value=r?r.shop:'';$('area').value=r?r.area:'';$('tel').value=r?r.tel:'';window.receipt?.clear();$('memo').value=r?r.memo:'';$('price').value=r?.price||'';$('date').value=r?r.date:sel;
  formState();fail('');formChips();formPics();
 }
 const formState=()=>{$('fT').textContent=edit?'記録を直す':'食べたものを記録';$('save').textContent=edit?'直した内容で保存する':'記録する';$('cancel').hidden=!edit;
  for(const[i,k]of[['shops','shop'],['areas','area']])$(i).innerHTML=[...new Set(rows.map(r=>r[k]).filter(Boolean))].map(s=>`<option value="${esc(s)}">`).join('')};
 // 前に記録したお店を選んだら、場所も入れる
-$('shop').onchange=()=>{const r=rows.find(r=>r.area&&r.shop===$('shop').value.trim());if(r&&!$('area').value)$('area').value=r.area};
+$('shop').onchange=()=>{const r=rows.find(r=>r.area&&r.shop===$('shop').value.trim());if(r&&!$('area').value)$('area').value=r.area;const t=rows.find(r=>r.tel&&r.shop===$('shop').value.trim());if(t&&!$('tel').value)$('tel').value=t.tel};
 function go(d){if(edit)setForm(null);sel=d;Y=+d.slice(0,4);M=+d.slice(5,7);$('date').value=d;draw()}
 const move=n=>{const d=new Date(Y,M-1+n,1),y=d.getFullYear(),m=d.getMonth()+1,t=today();go(t.startsWith(y+'-'+pad(m))?t:key(y,m,1))};
 const to=e=>e.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'});
@@ -102,7 +104,7 @@ $('f').onsubmit=async e=>{
  e.preventDefault();if(!S||busy)return;
  const name=$('name').value.trim(),price=num($('price').value),date=$('date').value;
  if(!name)return fail('食べたものの名前を入れてください。');if(Number.isNaN(price))return fail('値段は数字で入れてください。');if(!okDate(date))return fail('日付を選んでください。');
- const old=rows.find(r=>r.id===edit),id=edit,made=[],v={date,name,shop:$('shop').value.trim(),area:$('area').value.trim(),genre,star,st,price,memo:$('memo').value.trim(),at:old?old.at:Date.now()};
+ const old=rows.find(r=>r.id===edit),id=edit,made=[],v={date,name,shop:$('shop').value.trim(),area:$('area').value.trim(),tel:$('tel').value.normalize('NFKC').replace(/[ー−‐–—]/g,'-').trim(),genre,star,st,price,memo:$('memo').value.trim(),at:old?old.at:Date.now()};
  busy=true;$('save').disabled=true;$('cancel').disabled=true;fail('');
  try{
   const pics=[];
@@ -148,8 +150,8 @@ const start=async s=>{
   S=st;$('bk').hidden=!S.exportAll;$('save').disabled=false;formPics();draw()}
  catch{clearTimeout(slow);note('保存先を開けませんでした。プライベートモードになっていないかをご確認のうえ、ページを開き直してください。')}
 };
-window.app={mapUrl,find:id=>rows.find(r=>r.id===id),url,clean,okDate,jp,STAR,STAMP,SN,G,COL,get open(){return open}};
+window.app={num,today,shrink,setDate:d=>{$('date').value=d},mapUrl,find:id=>rows.find(r=>r.id===id),url,clean,okDate,jp,STAR,STAMP,SN,G,COL,get open(){return open}};
 const hot=window.claude?.hot;
-hot?.snapshot?.(()=>({sel,Y,M,edit,genre,star,st,fp:fp.filter(p=>!p.blob),lost:fp.some(p=>p.blob),v:Object.fromEntries(['name','shop','area','memo','price','date'].map(i=>[i,$(i).value]))}));
+hot?.snapshot?.(()=>({sel,Y,M,edit,genre,star,st,fp:fp.filter(p=>!p.blob),lost:fp.some(p=>p.blob),v:Object.fromEntries(['name','shop','area','tel','memo','price','date'].map(i=>[i,$(i).value]))}));
 hot?.ready?hot.ready(start):start(hot?.data??{});
 }

@@ -6,8 +6,9 @@ const SEND='https://ririn613.github.io/oishikatta-calendar/#send=';
 let rec=null,blob=null,turn=0,imgs=[],dl=null;
 const day=r=>r.date.slice(0,4)+'年'+A.jp(r.date),on=i=>$(i).checked;
 const where=r=>on('svA')?[r.shop,r.area].filter(Boolean).join('　'):'',price=r=>r.price?r.price.toLocaleString('ja-JP')+'円':'';
+const tel=r=>on('svA')&&r.tel?'電話 '+r.tel:'';
 const mapT=r=>on('svA')&&A.mapUrl(r)?'地図 '+A.mapUrl(r):'';
-const words=r=>[`${r.name} ${'★'.repeat(r.star)} ${A.STAR[r.star]}`,where(r),r.st.map(t=>`【${t}】`).join(''),price(r),on('svM')?r.memo:'',day(r),mapT(r)].filter(Boolean).join('\n');
+const words=r=>[`${r.name} ${'★'.repeat(r.star)} ${A.STAR[r.star]}`,where(r),tel(r),r.st.map(t=>`【${t}】`).join(''),price(r),on('svM')?r.memo:'',day(r),mapT(r)].filter(Boolean).join('\n');
 async function load(u){const b=u.startsWith('data:')?null:await(await fetch(u)).blob(),o=b?URL.createObjectURL(b):u,i=new Image;try{i.src=o;await i.decode();return i}finally{if(b)URL.revokeObjectURL(o)}}
 async function photos(r){const out=[];for(const p of r.pics.slice(0,4))out.push(await load(p.data||await A.url(p.f)));return out}
 function wrap(g,t,w,max){const out=[''];for(const c of t){if(g.measureText(out.at(-1)+c).width>w){if(out.length===max){out[max-1]=out[max-1].slice(0,-1)+'…';break}out.push('')}out[out.length-1]+=c}return out}
@@ -17,7 +18,7 @@ function draw(r,im){
  // 先に文字の行を決めて、高さを出す
  const L=[],add=(t,w,z,col,max,gap)=>{if(!t)return;f(w,z);wrap(g,t.replace(/\s+/g,' '),TW,max).forEach((s,n)=>L.push({s,w,z,col,gap:n?z*.35:gap}))};
  add(r.name,900,76,'#2a1712',2,0);add('★'.repeat(r.star)+'　'+A.STAR[r.star],900,46,'#a86400',1,30);
- add(where(r),700,38,'#2a1712',2,30);add([r.genre,price(r)].filter(Boolean).join('・'),700,34,'#6e5750',1,20);
+ add(where(r),700,38,'#2a1712',3,30);add(tel(r),700,34,'#2a1712',1,16);add([r.genre,price(r)].filter(Boolean).join('・'),700,34,'#6e5750',1,20);
  if(on('svM'))add(r.memo,700,38,'#2a1712',4,34);
  const big=im[0]?Math.round(Math.min(1200,Math.max(640,1000*im[0].naturalHeight/im[0].naturalWidth))):230,sub=im.slice(1),sh=sub.length?(1000-12*(sub.length-1))/sub.length:0,small=sub.length?Math.min(sh,420)+12:0;
  const text=L.reduce((a,l)=>a+l.gap+l.z*1.12,0),H=big+small+60+text+120;
@@ -44,11 +45,11 @@ function mini(i){
   for(const q of[.7,.5,.35]){const u=c.toDataURL('image/webp',q),v=u.startsWith('data:image/webp')?u:c.toDataURL('image/jpeg',q);if(v.length<42000)return v}}
  return'';
 }
-const pack=(r,im)=>encodeURIComponent(JSON.stringify([r.date,r.name.slice(0,80),on('svA')?r.shop:'',on('svA')?r.area:'',r.genre,r.star,r.st,r.price,on('svM')?r.memo.slice(0,300):'',im[0]?mini(im[0]):'']));
+const pack=(r,im)=>encodeURIComponent(JSON.stringify([r.date,r.name.slice(0,80),on('svA')?r.shop:'',on('svA')?r.area:'',r.genre,r.star,r.st,r.price,on('svM')?r.memo.slice(0,300):'',im[0]?mini(im[0]):'',on('svA')?r.tel:'']));
 async function make(){
  const r=rec,my=++turn;blob=null;$('svS').disabled=$('svD').disabled=true;$('svE').textContent='画像を作っています…';
  const t=words(r);$('svL').href='https://line.me/R/share?text='+encodeURIComponent(t);$('svT').href='sms:?&body='+encodeURIComponent(t);$('svG').href=SEND+pack(r,[]);
- $('svK').hidden=!mapT(r);$('svK').href='https://line.me/R/share?text='+encodeURIComponent([r.name,where(r),mapT(r)].filter(Boolean).join('\n'));
+ $('svK').hidden=!mapT(r);$('svK').href='https://line.me/R/share?text='+encodeURIComponent([r.name,where(r),tel(r),mapT(r)].filter(Boolean).join('\n'));
  let miss=false;
  try{
   await Promise.all([700,900].map(w=>document.fonts.load(`${w} 40px "Zen Kaku Gothic New"`,(t+r.genre+'おいしかったカレンダー').slice(0,400)).catch(()=>{})));
@@ -63,7 +64,7 @@ async function make(){
 const name=()=>`oishikatta-${rec.date}.jpg`,file=()=>new File([blob],name(),{type:'image/jpeg'});
 const canShare=()=>{try{return!inC&&!!navigator.canShare?.({files:[new File(['x'],'x.jpg',{type:'image/jpeg'})]})}catch{return false}};
 function show(r){
- rec=r;imgs=[];const a=(i,has)=>{$(i+'L').hidden=!has;$(i).checked=!!has};a('svP',r.pics.length);a('svA',r.shop||r.area);a('svM',r.memo);
+ rec=r;imgs=[];const a=(i,has)=>{$(i+'L').hidden=!has;$(i).checked=!!has};a('svP',r.pics.length);a('svA',r.shop||r.area||r.tel);a('svM',r.memo);
  $('svI').removeAttribute('src');$('svS').hidden=!canShare();$('svG').hidden=!inC;$('svD').hidden=inC&&!dl;if(!$('sv').open)$('sv').showModal();$('sv').scrollTop=0;make();
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-share]'),r=b&&A.find(b.dataset.share);if(r)show(r)});
@@ -79,7 +80,7 @@ $('svX').onclick=()=>$('sv').close();$('sv').onclick=e=>{if(e.target===$('sv'))$
 function receive(){
  if(inC||!location.hash.startsWith('#send='))return;
  const t=location.hash.slice(6);history.replaceState(null,'','#calendar');
- try{const[date,name,shop,area,genre,star,again,price,memo,pic]=JSON.parse(decodeURIComponent(t)),r=A.clean('',{date,name:String(name||'').slice(0,80),shop:String(shop||'').slice(0,80),area:String(area||'').slice(0,120),genre,star,st:again,price,memo:String(memo||'').slice(0,300)});
+ try{const[date,name,shop,area,genre,star,again,price,memo,pic,tel]=JSON.parse(decodeURIComponent(t)),r=A.clean('',{date,name:String(name||'').slice(0,80),shop:String(shop||'').slice(0,80),area:String(area||'').slice(0,120),genre,star,st:again,tel,price,memo:String(memo||'').slice(0,300)});
   if(!A.okDate(r.date)||!r.name)return;
   if(typeof pic==='string'&&pic.length<50000&&/^data:image\/(webp|jpeg);base64,[A-Za-z0-9+/=]+$/.test(pic))r.pics=[{data:pic}];show(r)}catch{}
 }
