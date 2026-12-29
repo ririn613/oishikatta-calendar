@@ -28,6 +28,7 @@ fieldset button{padding:0 11px;font-size:15px}
 fieldset button[aria-pressed=true]{background:var(--c,var(--top));color:#fff;border-color:transparent}
 .dot::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--c);margin-right:7px;vertical-align:-1px}
 [aria-pressed=true].dot::before{background:#fff}
+mark{display:inline-block;margin:3px 6px 3px 0;padding:0 8px;border-radius:14px;border:2px solid light-dark(#b92f1b,#ff9a85);background:transparent;color:light-dark(#b92f1b,#ff9a85);font-size:14px;font-weight:900;white-space:nowrap}mark.bl{border-color:light-dark(#1c57b5,#8db8ff);color:light-dark(#1c57b5,#8db8ff)}mark.hot{background:#f5b93c;border-color:#f5b93c;color:#6d1509}
 .go{background:var(--top);border-color:var(--top);color:#fff;flex:1;font-size:17px}
 .row{display:flex;gap:8px}.st{color:var(--star);font-weight:900;letter-spacing:.05em}
 :focus-visible{outline:3px solid #f0b429;outline-offset:2px}button:disabled{opacity:.5}[hidden]{display:none!important}
@@ -85,7 +86,6 @@ input[type=date]{appearance:none;-webkit-appearance:none}
 <label>場所（なくても大丈夫です）<input id="area" maxlength="120" list="areas" placeholder="市町村名、駅前、住所など"><datalist id="areas"></datalist></label>
 <fieldset id="gen" aria-label="ジャンル"></fieldset>
 <fieldset id="star" aria-label="おいしさ"></fieldset>
-<label class="chk"><input type="checkbox" id="again">また食べたい</label>
 <div class="two"><label>日付<input type="date" id="date"></label><label>値段（円）<input id="price" inputmode="numeric" placeholder="なくても大丈夫です"></label></div>
 <label>メモ<input id="memo" maxlength="300" placeholder="味の感想、一緒に行った人など"></label>
 <p id="err" role="alert" hidden></p>

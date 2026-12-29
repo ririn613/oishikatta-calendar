@@ -6,7 +6,7 @@ const SEND='https://ririn613.github.io/oishikatta-calendar/#send=';
 let rec=null,blob=null,turn=0,imgs=[],dl=null;
 const day=r=>r.date.slice(0,4)+'年'+A.jp(r.date),on=i=>$(i).checked;
 const where=r=>on('svA')?[r.shop,r.area].filter(Boolean).join('　'):'',price=r=>r.price?r.price.toLocaleString('ja-JP')+'円':'';
-const words=r=>[`${r.name} ${'★'.repeat(r.star)} ${A.STAR[r.star]}`,where(r),[price(r),r.again?'また食べたい':''].filter(Boolean).join('・'),on('svM')?r.memo:'',day(r)].filter(Boolean).join('\n');
+const words=r=>[`${r.name} ${'★'.repeat(r.star)} ${A.STAR[r.star]}`,where(r),A.STAMP[r.star].map(m=>`【${m[0]}】`).join(''),price(r),on('svM')?r.memo:'',day(r)].filter(Boolean).join('\n');
 async function load(u){const b=u.startsWith('data:')?null:await(await fetch(u)).blob(),o=b?URL.createObjectURL(b):u,i=new Image;try{i.src=o;await i.decode();return i}finally{if(b)URL.revokeObjectURL(o)}}
 async function photos(r){const out=[];for(const p of r.pics.slice(0,4))out.push(await load(p.data||await A.url(p.f)));return out}
 function wrap(g,t,w,max){const out=[''];for(const c of t){if(g.measureText(out.at(-1)+c).width>w){if(out.length===max){out[max-1]=out[max-1].slice(0,-1)+'…';break}out.push('')}out[out.length-1]+=c}return out}
@@ -24,9 +24,14 @@ function draw(r,im){
  g.fillStyle='#b92f1b';g.fillRect(0,0,W,c.height);
  g.save();g.beginPath();g.roundRect(X,X,1000,H,32);g.fillStyle='#fff';g.fill();g.clip();
  if(im[0]){cover(g,im[0],X,X,1000,big);sub.forEach((i,n)=>cover(g,i,X+n*(sh+12),X+big+12,sh,small-12))}
- else{g.fillStyle=A.COL[A.G.indexOf(r.genre)]||A.COL[8];g.fillRect(X,X,1000,big);g.fillStyle='#fff';f(900,64);g.textAlign='center';g.fillText(r.genre,W/2,X+big/2+22);g.textAlign='left'}
+ else{g.fillStyle=A.COL[A.G.indexOf(r.genre)]||A.COL[8];g.fillRect(X,X,1000,big);g.fillStyle='#fff';f(900,60);g.fillText(r.genre,IN,X+big/2+22)}
  g.restore();
- if(r.again){f(900,40);const t='また食べたい',w=g.measureText(t).width+56;g.fillStyle='#f5b93c';g.beginPath();g.roundRect(X+1000-w-28,X+28,w,76,38);g.fill();g.fillStyle='#2a1712';g.fillText(t,X+1000-w,X+81)}
+ // ★の数に合わせた丸い判子。写真の上でも読めるよう、白い紙に押した形にする
+ A.STAMP[r.star].forEach(([t,k],n)=>{const R=im[0]?120:100,l=t.length>4?[t.slice(0,2),t.slice(2)]:[t];
+  g.save();g.translate(X+1000-R-30-n*(R*2+14),X+(im[0]?R+30:big/2));g.rotate(n?.12:-.2);g.textAlign='center';
+  g.shadowColor='#0006';g.shadowBlur=14;g.shadowOffsetY=5;g.fillStyle=k==='#b8860b'?'#f5b93c':'#fffdf6';g.beginPath();g.arc(0,0,R,0,7);g.fill();g.shadowColor='transparent';
+  const col=k==='#b8860b'?'#8c1c0d':k;g.strokeStyle=g.fillStyle=col;g.lineWidth=8;g.beginPath();g.arc(0,0,R-10,0,7);g.stroke();g.lineWidth=3;g.beginPath();g.arc(0,0,R-21,0,7);g.stroke();
+  const z=Math.min(R*.55,(R*2-58)/Math.max(...l.map(s=>s.length)));f(900,z);l.forEach((s,m)=>g.fillText(s,0,(m-(l.length-1)/2)*z*1.12+z*.36));g.restore()});
  let y=X+big+small+60;for(const l of L){y+=l.gap;f(l.w,l.z);g.fillStyle=l.col;g.fillText(l.s,IN,y+l.z*.86);y+=l.z*1.12}
  f(700,30);g.fillStyle='#6e5750';g.fillText(day(r),IN,X+H-44);g.textAlign='right';g.fillText('おいしかったカレンダー',W-IN,X+H-44);
  return c;
