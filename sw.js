@@ -1,5 +1,5 @@
 // 電波がなくても開けるように、ページの部品を端末に置いておく
-const N='oishikatta-',C=N+'v7',FILES=['./','index.html','app.js','store.js','share.js','manifest.webmanifest','icon-192.png','icon-512.png'];
+const N='oishikatta-',C=N+'v8',FILES=['./','index.html','app.js','store.js','share.js','manifest.webmanifest','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith(N)&&x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{
