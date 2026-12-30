@@ -5,10 +5,10 @@ const G=['和食','寿司・海鮮','麺類','肉料理','洋食','中華','カ�
 const COL=['#4d7a2a','#2563c9','#a86400','#a3283c','#7c4ddb','#b3400e','#8a6a00','#c93683','#6e5f5a'];
 const c=g=>`style="--c:${COL[G.indexOf(g)]||COL[8]}"`;
 const STAR=['','おいしい','かなりおいしい','最高'];
-// 記録するときに選ぶスタンプ [文字（|で改行）, 色]。1件に3つまで
-const STAMP=[['また|食べたい！','red'],['最高！','gold'],['うまい！','blue'],['優勝！','gold'],['神','gold'],['リピ|確定','red'],['常連','green'],['飯テロ','red'],['コスパ|最強','green'],['ごほうび','gold'],['腹|いっぱい','blue'],['辛うま','red'],['しみる〜','green'],['別腹','red'],['レア！','gold'],['はじめて|の味','blue'],['行列の|価値あり','blue'],['おうち|ごはん','green'],['麺が|優勝','gold'],['肉しか|勝たん','red'],['海に|感謝','blue'],['カレーは|正義','gold'],['白飯が|進む','red'],['思い出|の味','green']];
+// 記録するときに選ぶスタンプ [文字（|で改行）, 色, カレンダーに貼る絵]。1件に3つまで
+const STAMP=[['また|食べたい！','red','😋'],['最高！','gold','👑'],['うまい！','blue','👍'],['優勝！','gold','🏆'],['神','gold','✨'],['リピ|確定','red','🔁'],['常連','green','🤝'],['飯テロ','red','🔥'],['コスパ|最強','green','💰'],['ごほうび','gold','🎁'],['腹|いっぱい','blue','🐷'],['辛うま','red','🌶️'],['しみる〜','green','♨️'],['別腹','red','🍰'],['レア！','gold','💎'],['はじめて|の味','blue','🔰'],['行列の|価値あり','blue','🎫'],['おうち|ごはん','green','🏡'],['麺が|優勝','gold','🍜'],['肉しか|勝たん','red','🍖'],['海に|感謝','blue','🐟'],['カレーは|正義','gold','🍛'],['白飯が|進む','red','🍚'],['思い出|の味','green','💛']];
 const plain=s=>s[0].replace('|',''),SN=STAMP.map(plain),AG=SN[0],MAX=3;
-const mark=t=>`<mark class="${STAMP[SN.indexOf(t)][1]}">${t}</mark>`,marks=r=>r.st.map(mark).join('');
+const emo=t=>STAMP[SN.indexOf(t)][2],mark=t=>`<mark class="${STAMP[SN.indexOf(t)][1]}"><span aria-hidden="true">${emo(t)}</span> ${t}</mark>`,marks=r=>r.st.map(mark).join('');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const pad=n=>String(n).padStart(2,'0'),key=(y,m,d)=>y+'-'+pad(m)+'-'+pad(d);
 const today=()=>{const d=new Date;return key(d.getFullYear(),d.getMonth()+1,d.getDate())};
@@ -37,7 +37,7 @@ async function shrink(file,max){
 }
 const chip=(a,k,v,l=x=>x,cl)=>a.map(x=>`<button type="button" ${cl&&G.includes(x)?'class="dot" '+c(x):''} data-${k}="${x}" aria-pressed="${x==v}">${l(x)}</button>`).join('');
 function formChips(){$('gen').innerHTML=chip(G,'g',genre,x=>x,1);$('star').innerHTML=chip([1,2,3],'s',star,n=>'★'.repeat(n)+' '+STAR[n]);
- $('stp').innerHTML=SN.map((t,i)=>`<button type="button" class="${STAMP[i][1]}" data-t="${t}" aria-pressed="${st.includes(t)}" ${st.length>=MAX&&!st.includes(t)?'disabled':''}>${t}</button>`).join('');$('stN').textContent=`スタンプ（3つまで・${st.length}つ選択中）`}
+ $('stp').innerHTML=SN.map((t,i)=>`<button type="button" class="${STAMP[i][1]}" data-t="${t}" aria-pressed="${st.includes(t)}" ${st.length>=MAX&&!st.includes(t)?'disabled':''}><span aria-hidden="true">${emo(t)}</span> ${t}</button>`).join('');$('stN').textContent=`スタンプ（3つまで・${st.length}つ選択中）`}
 function formPics(){$('fp').innerHTML=fp.map((p,i)=>`<div>${p.blob?`<img alt="選んだ写真" src="${esc(p.url)}">`:img(p.t)}<button type="button" data-rm="${i}" aria-label="この写真を外す"><span>外す</span></button></div>`).join('');hydrate()}
 function draw(){
  const h=location.hash,v=h==='#all'?'a':h==='#summary'?'s':'c',ym=Y+'-'+pad(M),mo=rows.filter(r=>r.date.startsWith(ym));
@@ -45,13 +45,13 @@ function draw(){
  for(const i of['prev','now','next'])$(i).hidden=v!=='c';
  for(const[i,k]of[['tc','c'],['ta','a'],['ts','s']])k===v?$(i).setAttribute('aria-current','page'):$(i).removeAttribute('aria-current');
  $('ttl').textContent=v==='c'?`${Y}年${M}月`:v==='a'?'おいしかったもの一覧':'まとめ';
- $('sum').textContent=v==='c'?`今月のおいしかったもの ${mo.length}品`.replace('今月',M+'月'):`これまで ${rows.length}品、また食べたいもの ${rows.filter(r=>r.st.includes(AG)).length}品`;
+ $('sum').textContent=v==='c'?`今月のおいしかったもの ${mo.length}品`.replace('今月',M+'月'):`全${rows.length}品・また食べたい ${rows.filter(r=>r.st.includes(AG)).length}品`;
  if(v==='c')drawCal(mo);if(v==='a')drawAll();if(v==='s')drawSum();hydrate();
 }
 function drawCal(mo){
  const len=new Date(Y,M,0).getDate(),td=today();let h='<div></div>'.repeat(new Date(Y,M-1,1).getDay());
- for(let d=1;d<=len;d++){const k=key(Y,M,d),a=mo.filter(r=>r.date===k).sort((a,b)=>!!b.pics.length-!!a.pics.length||b.star-a.star||a.at-b.at),r=a[0];
-  h+=`<button data-d="${k}" class="${r?'has':''} ${k===sel?'sel':''} ${k===td?'td':''}" aria-pressed="${k===sel}" aria-label="${M}月${d}日 ${esc(a.map(r=>r.name).join('、'))}"><i>${d}</i>${r?r.pics.length?img(r.pics[0].t):`<span ${c(r.genre)}>${esc(r.name)}</span>`:''}${a.length>1?`<u>${a.length}品</u>`:''}</button>`}
+ for(let d=1;d<=len;d++){const k=key(Y,M,d),a=mo.filter(r=>r.date===k).sort((a,b)=>!!b.pics.length-!!a.pics.length||b.star-a.star||a.at-b.at),r=a[0],sk=[...new Set(a.flatMap(r=>r.st))].slice(0,3);
+  h+=`<button data-d="${k}" class="${r?'has':''} ${k===sel?'sel':''} ${k===td?'td':''}" aria-pressed="${k===sel}" aria-label="${M}月${d}日 ${esc([...a.map(r=>r.name),...sk].join('、'))}"><i>${d}</i>${r?r.pics.length?img(r.pics[0].t):`<span ${c(r.genre)}>${esc(r.name)}</span>`:''}${a.length>1?`<u>${a.length}品</u>`:''}${sk.length?`<em class="${r.pics.length?'':'tx'}" aria-hidden="true">${sk.map(t=>`<s class="${STAMP[SN.indexOf(t)][1]}">${emo(t)}</s>`).join('')}</em>`:''}</button>`}
  const fd=document.activeElement?.dataset?.d;$('cal').innerHTML=h;if(fd)$('cal').querySelector(`[data-d="${fd}"]`)?.focus();
  $('day').textContent=jp(sel);
  $('list').innerHTML=mo.filter(r=>r.date===sel).sort((a,b)=>a.at-b.at).map(r=>`<li><b>${esc(r.name)}</b> ${stars(r.star)}<div>${marks(r)}</div><small>${info(r)}</small>${r.memo?`<small>${esc(r.memo)}</small>`:''}${map(r)}<div class="ph">${r.pics.map(p=>`<button data-v="${esc(r.id)}" aria-label="写真を大きく見る">${img(p.t)}</button>`).join('')}</div><div class="bt"><button data-e="${esc(r.id)}">直す</button><button data-x="${esc(r.id)}">消す</button><button data-share="${esc(r.id)}">共有</button></div></li>`).join('');
@@ -146,8 +146,8 @@ const start=async s=>{
  if(s?.v){edit=s.edit;genre=s.genre;star=s.star;st=s.st||[];fp=s.fp;for(const i in s.v)$(i).value=s.v[i];formState();formChips();if(s.lost)fail('画面が新しくなったため、写真をもう一度選んでください。')}
  draw();
  const slow=setTimeout(()=>note('記録をまだ読み込めていません。通信の状態をご確認ください。'),10000);
- try{const st=await window.makeStore((l,ok)=>{rows=l.map(([id,v])=>clean(id,v)).filter(r=>okDate(r.date));if(ok){clearTimeout(slow);note('')}draw();formState()},()=>{clearTimeout(slow);note('保存先につながりません。ページを開き直してください。');$('save').disabled=true});
-  S=st;$('bk').hidden=!S.exportAll;$('save').disabled=false;formPics();draw()}
+ try{const st=await window.makeStore((l,ok)=>{rows=l.map(([id,v])=>clean(id,v)).filter(r=>okDate(r.date));if(ok){clearTimeout(slow);note('')}draw();formState()},()=>{clearTimeout(slow);note('保存先につながりません。ページを開き直してください。');$('save').disabled=true},u=>window.theme.set(u,false));
+  S=st;if(st.saveUi)window.theme.save=st.saveUi;$('bk').hidden=!S.exportAll;$('save').disabled=false;formPics();draw()}
  catch{clearTimeout(slow);note('保存先を開けませんでした。プライベートモードになっていないかをご確認のうえ、ページを開き直してください。')}
 };
 window.app={num,today,shrink,setDate:d=>{$('date').value=d},mapUrl,find:id=>rows.find(r=>r.id===id),url,clean,okDate,jp,STAR,STAMP,SN,G,COL,get open(){return open}};
