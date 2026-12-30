@@ -18,6 +18,17 @@ const parse=raw=>{
  const e=L.findIndex(t=>/小計|合計/.test(t)),b=Math.max(0,...L.slice(0,e<0?0:e).map((t,i)=>TEL.test(t)||DAY.test(t)||t===o.shop?i+1:0));
  for(const t of L.slice(b,e<0?0:e)){const m=/^(.*?[ぁ-んァ-ヶ一-龠a-zA-Z).])\s*(?:[xX×*@]?\s?\d{1,2}\s?[点個コ]?\s+)?[¥\\]?\s?(\d{1,3}(?:[,.]\d{3})+|\d{2,5})\D{0,3}$/.exec(t);if(m&&!NO.test(m[1])){const n=m[1].replace(/^[\d*※・.\s]+/,'').replace(/[¥\\*\s]+$/,'').trim();if(n.length>1)o.items.push(n)}}
  return o};
+const parseCook=raw=>{
+ // 日本語の文字の間に入る空白を取る
+ const L=raw.normalize('NFKC').split('\n').map(t=>t.replace(/[※*]/g,' ').replace(/[Yy]?\s?[\\¥]/g,' ¥').replace(/([^\x00-\x7f])\s+(?=[^\x00-\x7f])/g,'$1').replace(/\s+/g,' ').trim()).filter(Boolean),items=[];
+ const NO=/合計|小計|税|対象|預|釣|割引|値引|クーポン|点数|現金|カード|クレジット|ペイ|Pay|レジ|伝票|No\.?|番号|担当|人数|領収|TEL|電話|ポイント|残高|単価|単\d|計/i;
+ const HEAD=/0\d{1,4}\s?[-(]\s?\d{1,4}\s?[-)]\s?\d{3,4}|20\d\d\s?[年\/.-]\s?\d{1,2}\s?[月\/.-]/;
+ const e=L.findIndex(t=>/小計|合計/.test(t.replace(/\s/g,''))),z=e<0?L.length:e,b=Math.max(0,...L.slice(0,z).map((t,i)=>HEAD.test(t)?i+1:0));
+ for(const t of L.slice(b,z)){
+  const d=/(?:割引|値引).*?(\d{1,4})\D*$/.exec(t);if(d&&items.length){items.at(-1).price=Math.max(0,items.at(-1).price-d[1]);continue}
+  const m=/^(.*?[ぁ-んァ-ヶ一-龠a-zA-Z).])\s*(?:[xX×*@]?\s?\d{1,2}\s?[点個コ]?\s+)?[¥\\]?\s?(\d{1,3}(?:[,.]{1,2}\d{3})+|\d{2,5})\D{0,3}$/.exec(t);if(!m||NO.test(m[1]))continue;
+  const n=m[1].replace(/^[\d*※・.\s]+/,'').replace(/[¥\\*※\s]+$/,'').trim();if(n.length>1)items.push({name:n,price:+m[2].replace(/\D/g,'')})}
+ return{items}};
 window.parseReceipt=parse;
 const load=src=>new Promise((ok,ng)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=ng;document.head.append(s)});
 // 細かい字が読めるように、白黒で大きくし、影のむらを消す
@@ -31,12 +42,12 @@ async function prep(file){
  const d=g.getImageData(0,0,W,H),p=d.data;for(let y=0;y<H;y++){const r=Math.min(sh-1,y*sh/H|0)*sw;for(let x=0;x<W;x++){const j=(y*W+x)*4,v=Math.min(255,lum(p,j)/bg[r+Math.min(sw-1,x*sw/W|0)]*255);p[j]=p[j+1]=p[j+2]=v}}
  g.putImageData(d,0,0);return c;
 }
-window.readReceipt=async(file,signal,progress)=>{
+window.readReceipt=async(file,signal,progress,cook)=>{
  tell=progress;let im;try{im=await prep(file)}catch{throw{say:'この画像は開けませんでした。JPEGかPNGの写真でお試しください。'}}
  worker||=(async()=>{if(!window.Tesseract)await load(CDN+'tesseract.js@7.0.0/dist/tesseract.min.js');
   const w=await Tesseract.createWorker('jpn',1,{workerPath:CDN+'tesseract.js@7.0.0/dist/worker.min.js',corePath:CDN+'tesseract.js-core@7.0.0',langPath:CDN+'@tesseract.js-data/jpn@1.0.0/4.0.0_best_int',logger:m=>{if(m.status==='recognizing text')tell(`レシートを読み取っています（${Math.round(m.progress*100)}%）`);else tell('読み取りの準備をしています。はじめての時は少し時間がかかります。')}});
   await w.setParameters({tessedit_pageseg_mode:'6',preserve_interword_spaces:'1'});return w})();
  let w;try{w=await worker}catch{worker=null;throw{say:'読み取りの部品を読み込めませんでした。通信の状態をご確認ください。'}}
- return parse((await w.recognize(im)).data.text);
+ return(cook?parseCook:parse)((await w.recognize(im)).data.text);
 };
 }

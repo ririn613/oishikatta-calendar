@@ -11,7 +11,11 @@ window.makeStore=async onRows=>{
  const tell=async()=>{onRows(await all(),true);ch?.postMessage(1)};
  const b64=b=>new Promise((ok,ng)=>{const r=new FileReader;r.onload=()=>ok(r.result.split(',')[1]);r.onerror=ng;r.readAsDataURL(b)});
  await tell();
+// 同じ場所で公開している自炊カレンダーの記録を読む
+ const old=async()=>{const o=await new Promise((ok,ng)=>{const r=indexedDB.open('jisui-calendar');r.onupgradeneeded=()=>r.transaction.abort();r.onsuccess=()=>ok(r.result);r.onerror=()=>ng(r.error)});
+  try{const t=o.transaction(['foods','photos']),f=t.objectStore('foods'),h=t.objectStore('photos');const[k,v,pk,pv]=await Promise.all([wait(f.getAllKeys()),wait(f.getAll()),wait(h.getAllKeys()),wait(h.getAll())]);return{foods:k.map((i,n)=>[i,v[n]]),photos:pk.map((i,n)=>[i,pv[n]])}}finally{o.close()}};
  return{
+  async moveIn(check){const o=await old(),l=o.foods.map(([i,v])=>check(String(i),v)).filter(Boolean);await write(['foods','photos'],t=>{for(const[i,b]of o.photos)t.objectStore('photos').put(b,i);for(const{id,...v}of l)t.objectStore('foods').put(v,id)});try{localStorage.setItem('tabetabi-moved','1')}catch{}await tell();return l.length},
   async put(i,v){await write(['foods'],t=>t.objectStore('foods').put(v,i||id()));navigator.storage?.persist?.().catch(()=>{});await tell()},
   async del(i){await write(['foods'],t=>t.objectStore('foods').delete(i));await tell()},
   async addPhoto(b){const i=id(),a=await b.arrayBuffer();await write(['photos'],t=>t.objectStore('photos').put(a,i));return i},
@@ -24,11 +28,14 @@ window.makeStore=async onRows=>{
   },
   // 同じ記録は上書き、それ以外は今の記録に足す
   async importAll(file,check){
-   const d=JSON.parse(await file.text());if(d?.app!=='oishikatta-calendar'||!Array.isArray(d.foods))throw Error('format');
-   const l=d.foods.map(([i,v])=>check(String(i),v)).filter(Boolean),ph=d.photos||{},bin=[];
+   const d=JSON.parse(await file.text());const J=d?.app==='jisui-calendar';if(!J&&d?.app!=='oishikatta-calendar'||!Array.isArray(d.foods))throw Error('format');
+   const l=d.foods.map(([i,v])=>check(String(i),J?{...v,kind:'cook'}:v)).filter(Boolean),ph=d.photos||{},bin=[];
    for(const r of l)for(const p of r.pics)for(const i of[p.f,p.t])if(Object.hasOwn(ph,i))bin.push([i,Uint8Array.from(atob(ph[i]),c=>c.charCodeAt(0)).buffer]);
    await write(['foods','photos'],t=>{for(const[i,a]of bin)t.objectStore('photos').put(a,i);for(const{id,...v}of l)t.objectStore('foods').put(v,id)});
    await tell();return l.length;
   }};
 };
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+// 自炊カレンダーの記録が何件あるか（なければ0）
+window.moveJisui=async()=>{try{if(localStorage.getItem('tabetabi-moved')||!(await indexedDB.databases()).some(d=>d.name==='jisui-calendar'))return 0;
+ return await new Promise(ok=>{const r=indexedDB.open('jisui-calendar');r.onerror=()=>ok(0);r.onsuccess=()=>{const d=r.result;try{const q=d.transaction('foods').objectStore('foods').count();q.onsuccess=()=>{ok(q.result);d.close()};q.onerror=()=>{ok(0);d.close()}}catch{ok(0);d.close()}}})}catch{return 0}};
