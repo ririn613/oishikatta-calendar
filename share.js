@@ -6,9 +6,9 @@ const SEND='https://ririn613.github.io/oishikatta-calendar/#send=';
 let rec=null,blob=null,turn=0,imgs=[],dl=null;
 const day=r=>r.date.slice(0,4)+'年'+A.jp(r.date),on=i=>$(i).checked;
 const K=A.K,facts=r=>[A.until(r),r.genre,r.time?r.time+'分':'',price(r)].filter(Boolean).join('・'),items=r=>on('svA')?r.items:'',steps=r=>on('svA')?r.steps:'',who=r=>on('svA')&&r.who?'一緒に行った人 '+r.who:'';
-const where=r=>on('svA')?[r.shop,r.area].filter(Boolean).join('　'):'',price=r=>r.price?(r.kind==='cook'?'材料費 ':'')+r.price.toLocaleString('ja-JP')+'円':'';
+const where=r=>on('svA')?[r.shop,r.kind==='mail'&&r.area?'産地 '+r.area:r.area].filter(Boolean).join('　'):'',price=r=>r.price?(r.kind==='cook'?'材料費 ':'')+r.price.toLocaleString('ja-JP')+'円':'';
 const tel=r=>on('svA')&&r.tel?'電話 '+r.tel:'';
-const mapT=r=>!on('svA')?'':r.link?'参考にしたレシピ '+r.link:A.mapUrl(r)?'地図 '+A.mapUrl(r):'';
+const mapT=r=>!on('svA')?'':r.link?(r.kind==='mail'?'商品ページ ':'参考にしたレシピ ')+r.link:A.mapUrl(r)?'地図 '+A.mapUrl(r):'';
 const words=r=>[`${r.name} ${'★'.repeat(r.star)} ${A.STAR[r.star]}`,facts(r),where(r),tel(r),who(r),r.st.map(t=>`【${t}】`).join(''),items(r)&&'\n■材料\n'+items(r),steps(r)&&'\n■作り方\n'+steps(r)+'\n',on('svM')?r.memo:'',day(r),mapT(r)].filter(Boolean).join('\n');
 async function load(u){const b=u.startsWith('data:')?null:await(await fetch(u)).blob(),o=b?URL.createObjectURL(b):u,i=new Image;try{i.src=o;await i.decode();return i}finally{if(b)URL.revokeObjectURL(o)}}
 async function photos(r){const out=[];for(const p of r.pics.slice(0,4))out.push(await load(p.data||await A.url(p.f)));return out}
@@ -68,7 +68,7 @@ async function make(){
 const name=()=>`tabetabi-${rec.date}.jpg`,file=()=>new File([blob],name(),{type:'image/jpeg'});
 const canShare=()=>{try{return!inC&&!!navigator.canShare?.({files:[new File(['x'],'x.jpg',{type:'image/jpeg'})]})}catch{return false}};
 function show(r){
- rec=r;imgs=[];const a=(i,has)=>{$(i+'L').hidden=!has;$(i).checked=!!has};a('svP',r.pics.length);a('svA',r.shop||r.area||r.tel||r.items||r.steps||r.link||r.who);$('svAT').textContent={eat:'お店・場所・電話・地図を載せる',cook:'材料と作り方を載せる',trip:'場所・一緒に行った人・地図を載せる'}[r.kind];$('svK').textContent=r.link?'レシピのリンクをLINEで送る':'地図のリンクをLINEで送る';a('svM',r.memo);
+ rec=r;imgs=[];const a=(i,has)=>{$(i+'L').hidden=!has;$(i).checked=!!has};a('svP',r.pics.length);a('svA',r.shop||r.area||r.tel||r.items||r.steps||r.link||r.who);$('svAT').textContent={eat:'お店・場所・電話・地図を載せる',cook:'材料と作り方を載せる',mail:'お店・産地・商品ページを載せる',trip:'場所・一緒に行った人・地図を載せる'}[r.kind];$('svK').textContent=r.link?(r.kind==='mail'?'商品ページをLINEで送る':'レシピのリンクをLINEで送る'):'地図のリンクをLINEで送る';a('svM',r.memo);
  $('svI').removeAttribute('src');$('svS').hidden=!canShare();$('svG').hidden=!inC;$('svD').hidden=inC&&!dl;if(!$('sv').open)$('sv').showModal();$('sv').scrollTop=0;make();
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-share]'),r=b&&A.find(b.dataset.share);if(r)show(r)});
