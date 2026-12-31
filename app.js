@@ -4,14 +4,18 @@ const $=i=>document.getElementById(i);
 // 記録の種類。種類ごとに、ジャンル・色・スタンプ・入力欄が変わる
 const K={
  eat:{n:'外食',col:'#e8850c',g:['和食','寿司・海鮮','麺類','肉料理','洋食','中華','カレー','スイーツ・パン','その他'],c:['#4d7a2a','#2563c9','#a86400','#a3283c','#7c4ddb','#b3400e','#8a6a00','#c93683','#6e5f5a'],name:'食べたもの',ph:'みそラーメン、いちご大福など',price:'値段（円）',st:['また食べたい！','最高！','うまい！','優勝！','神','リピ確定','常連','飯テロ','コスパ最強','ごほうび','腹いっぱい','辛うま','しみる〜','別腹','レア！','はじめての味','行列の価値あり','おうちごはん','麺が優勝','肉しか勝たん','海に感謝','カレーは正義','白飯が進む','思い出の味']},
+ togo:{n:'テイクアウト',col:'#c9402c',g:['お弁当','丼・ご飯もの','寿司・海鮮','麺類','揚げもの・惣菜','ピザ・バーガー','中華','カレー','スイーツ・パン','飲みもの','その他'],c:['#b3400e','#8a6a00','#2563c9','#a86400','#a3283c','#7c4ddb','#c9402c','#6b7a00','#c93683','#0e8599','#6e5f5a'],name:'買ったもの',ph:'から揚げ弁当、ピザ、たこ焼きなど',price:'値段（円）',st:['また買いたい！','最高！','うまい！','優勝！','リピ確定','冷めてもうまい','揚げたて','家でゆっくり','手みやげにも','ボリューム満点','すぐできた','予約して正解','コスパ最強','飯テロ','辛うま','ごほうび','常連','腹いっぱい','白飯が進む']},
  cook:{n:'自炊',col:'#5a9a2a',g:['ごはんもの','麺類','肉のおかず','魚のおかず','野菜・副菜','汁もの・鍋','お弁当','おやつ・パン','その他'],c:['#a86400','#8a6a00','#a3283c','#2563c9','#3f7a22','#b3400e','#7c4ddb','#c93683','#6e5f5a'],name:'料理名',ph:'肉じゃが、オムライスなど',price:'材料費（円）',st:['また作る！','大成功！','うまい！','優勝！','時短','節約','作り置き','冷蔵庫整理','レンジで完成','初挑戦','手間かけた','得意料理','わが家の味','家族に好評','野菜たっぷり','がっつり','おかわり','白飯が進む','おつまみ','ごちそう','アレンジ','ヘルシー','焦げた','次はリベンジ']},
  mail:{n:'お取り寄せ',s:'取り寄せ',col:'#b0489a',g:['肉・加工品','魚介・海産物','麺類','米・パン','野菜・果物','スイーツ','お酒・飲みもの','惣菜・冷凍食品','調味料・ご飯のおとも','その他'],c:['#a3283c','#2563c9','#a86400','#8a6a00','#3f7a22','#c93683','#7c4ddb','#0e8599','#b3400e','#6e5f5a'],name:'届いたもの',ph:'毛ガニ、佐藤錦、冷凍ラーメンなど',price:'値段（円）',st:['また頼みたい！','最高！','うまい！','優勝！','リピ確定','当たり！','お店の味','冷凍庫に常備','ふるさと納税','贈りものにも','産地直送','量が多い','セールで買えた','ご飯のおとも','お酒に合う','コスパ最強','ごほうび','レア！','別腹','飯テロ']},
  trip:{n:'お出かけ',col:'#2f7fd6',g:['観光地','自然・公園','温泉・サウナ','神社・お寺','遊園地・動物園','買い物','イベント・祭り','スポーツ・競馬','旅行・宿泊','その他'],c:['#2563c9','#3f7a22','#0e8599','#b3400e','#c93683','#8a6a00','#a3283c','#7c4ddb','#1f6f8b','#6e5f5a'],name:'行き先・したこと',ph:'角館の桜まつり、横手城など',price:'使ったお金（円）',st:['また行きたい！','絶景','最高！','楽しかった！','癒された','いい湯','ごはんも最高','思い出の場所','はじめての場所','穴場','混んでた','晴れ！','雪景色','桜','紅葉','花火','ドライブ日和','いっぱい歩いた','写真映え','掘り出しもの','推し活','勝った！','のんびり','ごほうび']},
-},KS=Object.keys(K);
+},ALL=Object.keys(K);
+// 設定で決めた順番に並べ、隠した種類を除く。1つも残らないときは全部出す
+const inOrder=()=>[...new Set([...window.theme.order,...ALL])].filter(k=>Object.hasOwn(K,k)),shown=()=>{const o=inOrder(),l=o.filter(k=>!window.theme.hide.includes(k));return l.length?l:o};
+let KS=shown();
 const col=r=>K[r.kind].c[K[r.kind].g.indexOf(r.genre)]||'#6e5f5a',c=r=>`style="--c:${col(r)}"`;
 const STAR=['','よかった','かなりよかった','最高'];
 // 記録するときに選ぶスタンプ [文字（|で改行）, 色, カレンダーに貼る絵]。1件に3つまで
-const STAMP=[['また|食べたい！','red','😋'],['最高！','gold','👑'],['うまい！','blue','👍'],['優勝！','gold','🏆'],['神','gold','✨'],['リピ|確定','red','🔁'],['常連','green','🤝'],['飯テロ','red','🔥'],['コスパ|最強','green','💰'],['ごほうび','gold','🎁'],['腹|いっぱい','blue','🐷'],['辛うま','red','🌶️'],['しみる〜','green','♨️'],['別腹','red','🍰'],['レア！','gold','💎'],['はじめて|の味','blue','🔰'],['行列の|価値あり','blue','🎫'],['おうち|ごはん','green','🏡'],['麺が|優勝','gold','🍜'],['肉しか|勝たん','red','🍖'],['海に|感謝','blue','🐟'],['カレーは|正義','gold','🍛'],['白飯が|進む','red','🍚'],['思い出|の味','green','💛'],['また|作る！','red','😋'],['大成功！','gold','🎉'],['時短','blue','⏱️'],['節約','green','💰'],['作り置き','green','🥡'],['冷蔵庫|整理','green','🧊'],['レンジで|完成','blue','⚡'],['初挑戦','blue','🔰'],['手間|かけた','red','💪'],['得意|料理','gold','🍳'],['わが家の|味','red','🏡'],['家族に|好評','gold','🥰'],['野菜|たっぷり','green','🥦'],['がっつり','red','🍖'],['おかわり','red','🙌'],['おつまみ','gold','🍺'],['ごちそう','gold','🍽️'],['アレンジ','blue','🎨'],['ヘルシー','green','🥗'],['焦げた','red','🔥'],['次は|リベンジ','blue','👊'],['また|行きたい！','red','🚩'],['絶景','blue','🏞️'],['楽し|かった！','red','🎡'],['癒された','green','🍃'],['いい湯','blue','♨️'],['ごはんも|最高','gold','🍽️'],['思い出|の場所','red','💛'],['はじめて|の場所','green','🔰'],['穴場','green','🤫'],['混んでた','blue','🚶'],['晴れ！','gold','☀️'],['雪景色','blue','⛄'],['桜','red','🌸'],['紅葉','gold','🍁'],['花火','red','🎆'],['ドライブ|日和','blue','🚗'],['いっぱい|歩いた','green','👟'],['写真映え','gold','📸'],['掘り出し|もの','gold','🛍️'],['推し活','red','💖'],['勝った！','gold','🐴'],['のんびり','green','☕'],['また|頼みたい！','red','📦'],['当たり！','gold','🎯'],['お店の|味','blue','👨‍🍳'],['冷凍庫に|常備','blue','❄️'],['ふるさと|納税','green','🏞️'],['贈りもの|にも','red','🎀'],['産地|直送','green','🚚'],['量が|多い','blue','😳'],['セールで|買えた','green','🏷️'],['ご飯の|おとも','red','🍙'],['お酒に|合う','gold','🍶']];
+const STAMP=[['また|食べたい！','red','😋'],['最高！','gold','👑'],['うまい！','blue','👍'],['優勝！','gold','🏆'],['神','gold','✨'],['リピ|確定','red','🔁'],['常連','green','🤝'],['飯テロ','red','🔥'],['コスパ|最強','green','💰'],['ごほうび','gold','🎁'],['腹|いっぱい','blue','🐷'],['辛うま','red','🌶️'],['しみる〜','green','♨️'],['別腹','red','🍰'],['レア！','gold','💎'],['はじめて|の味','blue','🔰'],['行列の|価値あり','blue','🎫'],['おうち|ごはん','green','🏡'],['麺が|優勝','gold','🍜'],['肉しか|勝たん','red','🍖'],['海に|感謝','blue','🐟'],['カレーは|正義','gold','🍛'],['白飯が|進む','red','🍚'],['思い出|の味','green','💛'],['また|作る！','red','😋'],['大成功！','gold','🎉'],['時短','blue','⏱️'],['節約','green','💰'],['作り置き','green','🥡'],['冷蔵庫|整理','green','🧊'],['レンジで|完成','blue','⚡'],['初挑戦','blue','🔰'],['手間|かけた','red','💪'],['得意|料理','gold','🍳'],['わが家の|味','red','🏡'],['家族に|好評','gold','🥰'],['野菜|たっぷり','green','🥦'],['がっつり','red','🍖'],['おかわり','red','🙌'],['おつまみ','gold','🍺'],['ごちそう','gold','🍽️'],['アレンジ','blue','🎨'],['ヘルシー','green','🥗'],['焦げた','red','🔥'],['次は|リベンジ','blue','👊'],['また|行きたい！','red','🚩'],['絶景','blue','🏞️'],['楽し|かった！','red','🎡'],['癒された','green','🍃'],['いい湯','blue','♨️'],['ごはんも|最高','gold','🍽️'],['思い出|の場所','red','💛'],['はじめて|の場所','green','🔰'],['穴場','green','🤫'],['混んでた','blue','🚶'],['晴れ！','gold','☀️'],['雪景色','blue','⛄'],['桜','red','🌸'],['紅葉','gold','🍁'],['花火','red','🎆'],['ドライブ|日和','blue','🚗'],['いっぱい|歩いた','green','👟'],['写真映え','gold','📸'],['掘り出し|もの','gold','🛍️'],['推し活','red','💖'],['勝った！','gold','🐴'],['のんびり','green','☕'],['また|頼みたい！','red','📦'],['当たり！','gold','🎯'],['お店の|味','blue','👨‍🍳'],['冷凍庫に|常備','blue','❄️'],['ふるさと|納税','green','🏞️'],['贈りもの|にも','red','🎀'],['産地|直送','green','🚚'],['量が|多い','blue','😳'],['セールで|買えた','green','🏷️'],['ご飯の|おとも','red','🍙'],['お酒に|合う','gold','🍶'],['また|買いたい！','red','🥡'],['冷めても|うまい','gold','🍱'],['揚げたて','gold','🍗'],['家で|ゆっくり','green','🛋️'],['手みやげ|にも','red','🧧'],['ボリューム|満点','blue','🍔'],['すぐ|できた','blue','⏱️'],['予約して|正解','green','📞']];
 const plain=s=>s[0].replace('|',''),SN=STAMP.map(plain),AG=SN.filter(t=>t.startsWith('また')),MAX=3;
 const emo=t=>STAMP[SN.indexOf(t)][2],mark=t=>`<mark class="${STAMP[SN.indexOf(t)][1]}"><span aria-hidden="true">${emo(t)}</span> ${t}</mark>`,marks=r=>r.st.map(mark).join('');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -25,7 +29,7 @@ const okLink=s=>{const m=/https?:\/\/[^\s<>"']+/.exec(String(s||''));if(!m)retur
 // 保存されている値は、形を整えてから使う。種類のない古い記録は外食
 const clean=(id,v)=>{const kind=K[v.kind]?v.kind:'eat',date=String(v.date);return{id,kind,date,end:kind==='trip'&&okDate(String(v.end))&&v.end>date?v.end:'',items:String(v.items||''),steps:String(v.steps||''),link:okLink(v.link),time:num(v.time)||0,who:String(v.who||''),name:String(v.name||''),shop:String(v.shop||''),area:String(v.area||''),tel:/^[\d+() -]{6,20}$/.test(v.tel||'')?String(v.tel):'',genre:K[kind].g.includes(v.genre)?v.genre:'その他',star:Math.min(3,Math.max(1,v.star|0)),st:[...new Set(Array.isArray(v.st)?v.st:v.again===true?[AG[0]]:[])].filter(t=>SN.includes(t)).slice(0,MAX),price:num(v.price)||0,memo:String(v.memo||''),at:Number(v.at)||0,
  pics:(Array.isArray(v.pics)?v.pics:[]).map(p=>({f:String(p?.f),t:String(p?.t),...(/^\d{14}$/.test(p?.d)?{d:String(p.d)}:{})})).filter(p=>okId(p.f)&&okId(p.t))}};
-let S=null,rows=[],sel=today(),Y=+sel.slice(0,4),M=+sel.slice(5,7),edit=null,kind='eat',only='',genre=K.eat.g[0],star=2,st=[],fp=[],busy=false,gone=null,tt=0,open=null,ord='new',flt='';
+let S=null,rows=[],sel=today(),Y=+sel.slice(0,4),M=+sel.slice(5,7),edit=null,kind=KS[0],only=KS.length===1?KS[0]:'',genre=K[KS[0]].g[0],star=2,st=[],fp=[],busy=false,gone=null,tt=0,open=null,ord='new',flt='';
 const note=t=>{$('note').hidden=!t;$('noteT').textContent=t||''};
 const fail=t=>{$('err').textContent=t||'';$('err').hidden=!t};
 const stars=n=>`<span class="st" role="img" aria-label="${STAR[n]}">${'★'.repeat(n)}</span>`;
@@ -44,7 +48,7 @@ async function shrink(file,max){
 }
 const chip=(a,k,v,l=x=>x,cl)=>a.map(x=>`<button type="button" ${cl?.(x)?`class="dot" style="--c:${cl(x)}"`:''} data-${k}="${x}" aria-pressed="${x==v}">${l(x)}</button>`).join('');
 function formChips(){
- const k=K[kind];$('kin').innerHTML=chip(KS,'kind',kind,x=>K[x].n,x=>K[x].col);for(const e of document.querySelectorAll('#f [data-for]'))e.hidden=!e.dataset.for.split(' ').includes(kind);
+ const k=K[kind];$('kin').hidden=KS.length<2;$('kin').innerHTML=chip(KS,'kind',kind,x=>K[x].n,x=>K[x].col);for(const e of document.querySelectorAll('#f [data-for]'))e.hidden=!e.dataset.for.split(' ').includes(kind);
  $('nameT').textContent=k.name;$('name').placeholder=k.ph;$('priceT').textContent=k.price;const X=kind==='mail';$('dateT').textContent=kind==='trip'?'日付（泊まりは初日）':X?'届いた日':'日付';$('rcB').classList.toggle('no',kind==='trip'||X);
  $('shopT').textContent=X?'頼んだお店・サイト（なくても大丈夫です）':'お店（なくても大丈夫です）';$('shop').placeholder=X?'楽天市場、ふるさと納税、○○水産など':'店の名前、家など';
  $('areaT').textContent=X?'産地（なくても大丈夫です）':'場所（なくても大丈夫です）';$('area').placeholder=X?'北海道、山形県東根市など':'市町村名、駅前、住所など';
@@ -55,10 +59,10 @@ function formPics(){$('fp').innerHTML=fp.map((p,i)=>`<div>${p.blob?`<img alt="�
 // 泊まりの記録は、最終日までの毎日に出す
 const inn=(r,d)=>r.date<=d&&(r.end||r.date)>=d,inMon=(r,ym)=>r.date.slice(0,7)<=ym&&(r.end||r.date).slice(0,7)>=ym;
 const span=(r,pre='')=>{const o=[];for(let t=new Date(r.date+'T12:00'),e=r.end||r.date;o.length<60;t.setDate(t.getDate()+1)){const k=key(t.getFullYear(),t.getMonth()+1,t.getDate());if(k>e)break;if(k.startsWith(pre))o.push(k)}return o};
-const days=(l,pre='')=>new Set(l.flatMap(r=>span(r,pre))).size,yen=n=>n.toLocaleString('ja-JP')+'円',seen=()=>only?rows.filter(r=>r.kind===only):rows;
+const days=(l,pre='')=>new Set(l.flatMap(r=>span(r,pre))).size,yen=n=>n.toLocaleString('ja-JP')+'円',seen=()=>rows.filter(r=>only?r.kind===only:KS.includes(r.kind));
 function draw(){
  const h=location.hash,v=h==='#all'?'a':h==='#summary'?'s':'c',ym=Y+'-'+pad(M),all=seen(),mo=all.filter(r=>inMon(r,ym));
- $('ks').innerHTML=chip(['',...KS],'only',only,x=>x?K[x].s||K[x].n:'全部',x=>K[x]?.col);
+ $('ks').hidden=KS.length<2;$('ks').classList.toggle('two',KS.length>4);$('ks').innerHTML=chip(['',...KS],'only',only,x=>x?K[x].s||K[x].n:'全部',x=>K[x]?.col);
  $('vCal').hidden=v!=='c';$('vAll').hidden=v!=='a';$('vSum').hidden=v!=='s';
  for(const i of['prev','now','next'])$(i).hidden=v==='a';
  for(const[i,k]of[['tc','c'],['ta','a'],['ts','s']])k===v?$(i).setAttribute('aria-current','page'):$(i).removeAttribute('aria-current');
@@ -76,7 +80,7 @@ function drawCal(mo){
  $('list').innerHTML=mo.filter(r=>inn(r,sel)).sort((a,b)=>a.at-b.at).map(r=>`<li>${tag(r)}<b>${esc(r.name)}</b> ${stars(r.star)}<div>${marks(r)}</div><small>${info(r)}</small>${r.memo?`<small>${esc(r.memo)}</small>`:''}${recipe(r)}${map(r)}<div class="ph">${r.pics.map(p=>`<button data-v="${esc(r.id)}" aria-label="写真を大きく見る">${img(p.t)}</button>`).join('')}</div><div class="bt"><button data-e="${esc(r.id)}">直す</button><button data-x="${esc(r.id)}">消す</button><button data-share="${esc(r.id)}">共有</button>${r.kind==='cook'?`<button data-again="${esc(r.id)}">また作る</button>`:''}</div></li>`).join('');
 }
 // お店か場所があれば地図のリンクを作る。家で食べた記録には付けない
-const HOME=/^(家|自宅|うち|おうち|実家|自炊)$/,mapUrl=r=>(r.kind==='eat'||r.kind==='trip')&&(r.shop||r.area)&&!HOME.test(r.shop)?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent([r.shop,r.area].filter(Boolean).join(' ')):'';
+const HOME=/^(家|自宅|うち|おうち|実家|自炊)$/,mapUrl=r=>['eat','togo','trip'].includes(r.kind)&&(r.shop||r.area)&&!HOME.test(r.shop)?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent([r.shop,r.area].filter(Boolean).join(' ')):'';
 const map=r=>mapUrl(r)||r.tel?'<div>'+(mapUrl(r)?`<a class="map" target="_blank" rel="noopener" href="${esc(mapUrl(r))}">地図で見る</a>`:'')+(r.tel?`<a class="map" href="tel:${esc(r.tel.replace(/[^\d+]/g,''))}">電話 ${esc(r.tel)}</a>`:'')+'</div>':'';
 const tag=r=>`<span class="kd" style="background:${K[r.kind].col}">${K[r.kind].n}</span>`;
 const recipe=(r,op='')=>(r.items||r.steps?`<details ${op}><summary>材料と作り方</summary>${r.items?`<h3>材料</h3><p>${esc(r.items)}</p>`:''}${r.steps?`<h3>作り方</h3><p>${esc(r.steps)}</p>`:''}</details>`:'')+(r.link?`<a class="map" target="_blank" rel="noopener" href="${esc(r.link)}">${r.kind==='mail'?'商品ページを開く':'参考にしたレシピを開く'}</a>`:'');
@@ -96,8 +100,10 @@ function drawSum(mo,all,ym){
  const cnt=(l,f)=>{const m=new Map;for(const r of l){const k=f(r);if(k)m.set(k,(m.get(k)||0)+1)}return[...m].sort((a,b)=>b[1]-a[1]).slice(0,10)};
  const bars=(l,f)=>l.map(([k,n])=>`<div class="bar"><span>${esc(k)}</span><div style="width:${n/l[0][1]*100}%;${f?`background:${f(k)}`:''}"></div><b>${n}回</b></div>`).join('')||'<p>まだ記録がありません。</p>';
  const sum=yen(mo.reduce((s,r)=>s+r.price,0)),of=k=>mo.filter(r=>r.kind===k),tm=mo.filter(r=>r.time),uniq=f=>new Set(mo.map(f).filter(Boolean)).size;
- const fig={'':[['外食',of('eat').length+'回'],['自炊した日',days(of('cook'),ym)+'日'],['お取り寄せ',of('mail').length+'回'],['お出かけした日',days(of('trip'),ym)+'日'],['使ったお金',sum]],
+ const each={eat:()=>['外食',of('eat').length+'回'],togo:()=>['テイクアウト',of('togo').length+'回'],cook:()=>['自炊した日',days(of('cook'),ym)+'日'],mail:()=>['お取り寄せ',of('mail').length+'回'],trip:()=>['お出かけした日',days(of('trip'),ym)+'日']};
+ const fig={'':[...KS.map(k=>each[k]()),['使ったお金',sum]],
   eat:[['外食した日',days(mo,ym)+'日'],['食べたもの',mo.length+'件'],['行ったお店',uniq(r=>r.shop)+'軒'],['使ったお金',sum]],
+  togo:[['テイクアウトした日',days(mo,ym)+'日'],['買ったもの',mo.length+'件'],['買ったお店',uniq(r=>r.shop)+'軒'],['使ったお金',sum]],
   cook:[['自炊した日',days(mo,ym)+'日'],['作った料理',mo.length+'件'],['材料費の合計',sum],['1品の平均時間',tm.length?Math.round(tm.reduce((s,r)=>s+r.time,0)/tm.length)+'分':'−']],
   mail:[['お取り寄せ',mo.length+'件'],['頼んだお店',uniq(r=>r.shop)+'軒'],['産地',uniq(r=>r.area)+'か所'],['使ったお金',sum]],
   trip:[['お出かけした日',days(mo,ym)+'日'],['お出かけ',mo.length+'件'],['行った場所',uniq(r=>town(r.area))+'か所'],['使ったお金',sum]]}[only];
@@ -105,10 +111,12 @@ function drawSum(mo,all,ym){
  const ms=[...Array(12)].map((_,i)=>days(all,Y+'-'+pad(i+1)));$('yrT').textContent=`${Y}年の${only?K[only].n+'した日':'記録がある日'}`;
  $('yr').innerHTML=ms.map((n,i)=>`<button data-m="${i+1}" aria-pressed="${i+1===M}" aria-label="${i+1}月 ${n}日"><b>${n||''}</b><div style="height:${n/Math.max(10,...ms)*118}px"></div><span>${i+1}</span></button>`).join('');
  const sec=[only?['ジャンル別',bars(cnt(all,r=>r.genre),g=>K[only].c[K[only].g.indexOf(g)])]:['種類別',bars(cnt(all,r=>K[r.kind].n),n=>K[KS.find(k=>K[k].n===n)].col)]];
- if(!only||only==='eat')sec.push(['よく行くお店',bars(cnt(all,r=>r.kind==='eat'&&r.shop))]);
- if(!only||only==='cook')sec.push(['よく作る料理',bars(cnt(all.filter(r=>r.kind==='cook'),r=>r.name))]);
+ const has=k=>only?only===k:KS.includes(k);
+ if(has('eat'))sec.push(['よく行くお店',bars(cnt(all,r=>r.kind==='eat'&&r.shop))]);
+ if(has('togo'))sec.push(['よく買うお店',bars(cnt(all,r=>r.kind==='togo'&&r.shop))]);
+ if(has('cook'))sec.push(['よく作る料理',bars(cnt(all.filter(r=>r.kind==='cook'),r=>r.name))]);
  if(only==='mail')sec.push(['よく頼むお店',bars(cnt(all,r=>r.shop))],['産地別',bars(cnt(all,r=>r.area))]);
- if(only!=='cook'&&only!=='mail')sec.push(['場所別',bars(cnt(all.filter(r=>r.kind==='eat'||r.kind==='trip'),r=>town(r.area)))]);
+ if(has('eat')||has('togo')||has('trip'))sec.push(['場所別',bars(cnt(all.filter(r=>['eat','togo','trip'].includes(r.kind)),r=>town(r.area)))]);
  $('secs').innerHTML=sec.map(([t,h])=>`<section><h2>${t}</h2>${h}</section>`).join('');
  const got=SN.map(t=>[t,all.filter(r=>r.st.includes(t)).length]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);$('stL').innerHTML=got.map(([t,n])=>`<li>${mark(t)}<b>${n}個</b></li>`).join('')||'<li>まだありません。記録するときに選べます。</li>';
 }
@@ -126,7 +134,7 @@ function setForm(r){
 const formState=()=>{$('fT').textContent=edit?'記録を直す':'記録する';$('save').textContent=edit?'直した内容で保存する':'記録する';$('cancel').hidden=!edit;
  for(const[i,k]of[['shops','shop'],['areas','area'],['names','name']])$(i).innerHTML=[...new Set(rows.map(r=>r[k]).filter(Boolean))].map(s=>`<option value="${esc(s)}">`).join('')};
 // 前に記録したお店を選んだら、場所も入れる
-$('shop').onchange=()=>{if(kind!=='eat')return;const r=rows.find(r=>r.area&&r.shop===$('shop').value.trim());if(r&&!$('area').value)$('area').value=r.area;const t=rows.find(r=>r.tel&&r.shop===$('shop').value.trim());if(t&&!$('tel').value)$('tel').value=t.tel};
+$('shop').onchange=()=>{if(kind!=='eat'&&kind!=='togo')return;const r=rows.find(r=>r.area&&r.shop===$('shop').value.trim());if(r&&!$('area').value)$('area').value=r.area;const t=rows.find(r=>r.tel&&r.shop===$('shop').value.trim());if(t&&!$('tel').value)$('tel').value=t.tel};
 // 前に作った料理の材料や作り方を写して、今日の記録を始める。写真・スタンプ・メモは写さない
 const again=r=>{location.hash='calendar';go(today());setForm({...r,pics:[],st:[],memo:'',date:sel});edit=null;formState();draw();$('cpM').hidden=false;setTimeout(()=>to($('f')),80)};
 function go(d){if(edit)setForm(null);sel=d;Y=+d.slice(0,4);M=+d.slice(5,7);$('date').value=d;draw()}
@@ -152,9 +160,9 @@ $('fp').onclick=e=>{const b=e.target.closest('[data-rm]');if(b&&!busy){const[p]=
 $('cancel').onclick=()=>{setForm(null);draw()};
 $('f').onsubmit=async e=>{
  e.preventDefault();if(!S||busy)return;
- const name=$('name').value.trim(),price=num($('price').value),time=num($('time').value),lk=$('link').value.trim(),T=kind==='trip',C=kind==='cook',X=kind==='mail',end=T?$('end').value:'',val=(i,ok)=>ok?$(i).value.trim():'',date=$('date').value;
+ const name=$('name').value.trim(),price=num($('price').value),time=num($('time').value),lk=$('link').value.trim(),T=kind==='trip',C=kind==='cook',X=kind==='mail',E=kind==='eat'||kind==='togo',end=T?$('end').value:'',val=(i,ok)=>ok?$(i).value.trim():'',date=$('date').value;
  if(!name)return fail('' + K[kind].name + 'を入れてください。');if(Number.isNaN(price))return fail('お金は数字で入れてください。');if(C&&Number.isNaN(time))return fail('かかった時間は、分の数字で入れてください。');if((C||X)&&lk&&!okLink(lk))return fail('リンクは https:// から始まるものを入れてください。');if(end&&end<date)return fail('最終日は、初日より後の日にしてください。');if(!okDate(date))return fail('日付を選んでください。');
- const old=rows.find(r=>r.id===edit),id=edit,made=[],v={kind,date,end:end>date?end:'',name,items:val('items',C),steps:val('steps',C),link:C||X?okLink(lk):'',time:C?time:0,who:val('who',T),shop:val('shop',kind==='eat'||X),area:val('area',!C),tel:(kind==='eat'?$('tel').value:'').normalize('NFKC').replace(/[ー−‐–—]/g,'-').trim(),genre,star,st,price,memo:$('memo').value.trim(),at:old?old.at:Date.now()};
+ const old=rows.find(r=>r.id===edit),id=edit,made=[],v={kind,date,end:end>date?end:'',name,items:val('items',C),steps:val('steps',C),link:C||X?okLink(lk):'',time:C?time:0,who:val('who',T),shop:val('shop',E||X),area:val('area',!C),tel:(E?$('tel').value:'').normalize('NFKC').replace(/[ー−‐–—]/g,'-').trim(),genre,star,st,price,memo:$('memo').value.trim(),at:old?old.at:Date.now()};
  busy=true;$('save').disabled=true;$('cancel').disabled=true;fail('');
  try{
   const pics=[];
@@ -202,7 +210,10 @@ const start=async s=>{
   S=st;if(st.saveUi)window.theme.save=st.saveUi;$('bk').hidden=!S.exportAll;$('save').disabled=false;formPics();draw()}
  catch{clearTimeout(slow);note('保存先を開けませんでした。プライベートモードになっていないかをご確認のうえ、ページを開き直してください。')}
 };
-window.app={num,today,esc,taken:()=>new Set(rows.flatMap(r=>r.pics.map(p=>p.d)).filter(Boolean)),redraw:draw,get store(){return S},shrink,setDate:d=>{$('date').value=d},mapUrl,find:id=>rows.find(r=>r.id===id),url,clean,okDate,jp,STAR,STAMP,SN,K,KS,col,until,get kind(){return kind},get only(){return only},get open(){return open}};
+window.app={num,today,esc,taken:()=>new Set(rows.flatMap(r=>r.pics.map(p=>p.d)).filter(Boolean)),redraw:draw,get store(){return S},shrink,setDate:d=>{$('date').value=d},mapUrl,find:id=>rows.find(r=>r.id===id),url,clean,okDate,jp,STAR,STAMP,SN,K,get KS(){return KS},inOrder,count:k=>rows.filter(r=>r.kind===k).length,col,until,get kind(){return kind},get only(){return only},get open(){return open}};
+// 設定で種類の表示や順番が変わったら、画面を作り直す
+window.theme.onkinds=()=>{const l=shown();if(l.join()===KS.join())return;KS=l;if(KS.length===1)only=KS[0];else if(only&&!KS.includes(only)||$('ks').hidden)only='';
+ if(!edit&&(!KS.includes(kind)||!$('name').value&&!fp.length))setKind(only||KS[0]);else formChips();draw()};
 const hot=window.claude?.hot;
 hot?.snapshot?.(()=>({sel,Y,M,edit,kind,genre,star,st,fp:fp.filter(p=>!p.blob),lost:fp.some(p=>p.blob),v:Object.fromEntries(['name','shop','area','tel','items','steps','link','time','who','end','memo','price','date'].map(i=>[i,$(i).value]))}));
 hot?.ready?hot.ready(start):start(hot?.data??{});

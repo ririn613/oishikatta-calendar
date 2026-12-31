@@ -68,7 +68,7 @@ async function make(){
 const name=()=>`tabetabi-${rec.date}.jpg`,file=()=>new File([blob],name(),{type:'image/jpeg'});
 const canShare=()=>{try{return!inC&&!!navigator.canShare?.({files:[new File(['x'],'x.jpg',{type:'image/jpeg'})]})}catch{return false}};
 function show(r){
- rec=r;imgs=[];const a=(i,has)=>{$(i+'L').hidden=!has;$(i).checked=!!has};a('svP',r.pics.length);a('svA',r.shop||r.area||r.tel||r.items||r.steps||r.link||r.who);$('svAT').textContent={eat:'お店・場所・電話・地図を載せる',cook:'材料と作り方を載せる',mail:'お店・産地・商品ページを載せる',trip:'場所・一緒に行った人・地図を載せる'}[r.kind];$('svK').textContent=r.link?(r.kind==='mail'?'商品ページをLINEで送る':'レシピのリンクをLINEで送る'):'地図のリンクをLINEで送る';a('svM',r.memo);
+ rec=r;imgs=[];const a=(i,has)=>{$(i+'L').hidden=!has;$(i).checked=!!has};a('svP',r.pics.length);a('svA',r.shop||r.area||r.tel||r.items||r.steps||r.link||r.who);$('svAT').textContent={eat:'お店・場所・電話・地図を載せる',togo:'お店・場所・電話・地図を載せる',cook:'材料と作り方を載せる',mail:'お店・産地・商品ページを載せる',trip:'場所・一緒に行った人・地図を載せる'}[r.kind];$('svK').textContent=r.link?(r.kind==='mail'?'商品ページをLINEで送る':'レシピのリンクをLINEで送る'):'地図のリンクをLINEで送る';a('svM',r.memo);
  $('svI').removeAttribute('src');$('svS').hidden=!canShare();$('svG').hidden=!inC;$('svD').hidden=inC&&!dl;if(!$('sv').open)$('sv').showModal();$('sv').scrollTop=0;make();
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-share]'),r=b&&A.find(b.dataset.share);if(r)show(r)});
