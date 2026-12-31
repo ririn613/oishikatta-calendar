@@ -37,7 +37,7 @@ mark{display:inline-block;margin:3px 6px 3px 0;padding:0 8px;border-radius:14px;
 :focus-visible{outline:3px solid #f0b429;outline-offset:2px}button:disabled{opacity:.5}[hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
-<script src="theme.js"></script>
+<script src="theme.js"></script><script src="kazu.js"></script>
 </head>
 <body>
 <style>
@@ -135,7 +135,7 @@ input[type=date]{appearance:none;-webkit-appearance:none}
 <div class="in pg" id="vAll" hidden><button type="button" data-bulk class="blk" style="margin:0 0 12px">昔の写真をまとめて取り込む</button><input id="q" type="search" aria-label="さがす" placeholder="名前、お店、場所、材料でさがす"><fieldset id="ord" aria-label="並び方"></fieldset><fieldset id="flt" aria-label="しぼり込み"></fieldset><div id="al"></div></div>
 <div class="in pg" id="vSum" hidden><div id="fig"></div><section style="margin-top:28px"><h2 id="yrT"></h2><div id="yr"></div></section><div class="cols" id="secs" style="margin-top:32px"></div>
 <section style="margin-top:32px"><h2>集めたスタンプ</h2><ul id="stL"></ul></section>
-<section id="bk" hidden><h2>バックアップ</h2><p>記録と写真は、この端末の中だけにあります。ブラウザのデータを消したり機種を変えたりすると消えるので、ときどき書き出してください。</p><div class="row" style="flex-wrap:wrap"><button id="ex">書き出す</button><button id="im">取り込む</button><button id="mv" hidden>自炊カレンダーの記録を移す</button></div><input type="file" id="imF" accept=".json,application/json" hidden><p id="bkT" role="status"></p></section></div>
+<section id="bk" hidden><h2>バックアップ</h2><p>記録と写真は、この端末の中だけにあります（使っている人数を知るため、アプリを開いたことだけはGoatCounterという外部の集計サービスに伝わります）。ブラウザのデータを消したり機種を変えたりすると消えるので、ときどき書き出してください。</p><div class="row" style="flex-wrap:wrap"><button id="ex">書き出す</button><button id="im">取り込む</button><button id="mv" hidden>自炊カレンダーの記録を移す</button></div><input type="file" id="imF" accept=".json,application/json" hidden><p id="bkT" role="status"></p></section></div>
 
 <style>
 #pvC{flex:1 0 100%;background:var(--soft)}#pv{border:0;border-radius:12px;padding:14px;width:min(94vw,640px);max-height:92dvh;overflow:auto;background:var(--bg);color:var(--ink)}#pv::backdrop{background:#000c}
