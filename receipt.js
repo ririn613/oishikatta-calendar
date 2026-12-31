@@ -25,7 +25,7 @@ $('rcF').onchange=async e=>{
    say(l.length?'使った材料を押してください。材料の欄に入り、金額が材料費に足されます。':'品名を読み取れませんでした。明るい場所で、まっすぐ撮った写真でお試しください。');throw 0;
   }
   const put=[],kept=[],set=(id,v,n)=>{if(!v)return;if($(id).value&&$(id).value!==v)kept.push(n);else{$(id).value=v;put.push(n)}};
-  set('shop',str(r.shop,80),'お店');set('area',str(r.address,120).replace(/^〒?\s*\d{3}-?\d{4}\s*/,''),'場所');
+  set('shop',str(r.shop,80),'行き先');set('area',str(r.address,120).replace(/^〒?\s*\d{3}-?\d{4}\s*/,''),'場所');
   const t=str(r.tel,20);if(/^[\d+() -]{6,20}$/.test(t))set('tel',t,'電話');
   const p=A.num(r.total??'');if(p>0)set('price',String(p),'値段');
   const d=str(r.date,10);if(A.okDate(d)&&d<=A.today()){A.setDate(d);put.push('日付')}
