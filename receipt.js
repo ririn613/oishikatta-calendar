@@ -3,7 +3,7 @@
 {
 const A=window.app,$=i=>document.getElementById(i);let turn=0,stop=null;
 const say=t=>{$('rcM').hidden=!t;$('rcM').textContent=t||''};
-const BT=()=>A.kind==='cook'?'買い物のレシートから材料を入れる':'レシートから入力';
+const BT=()=>A.kind==='cook'?'買い物のレシートから入力':'レシートから入力';
 const end=()=>{turn++;stop?.abort();stop=null;$('rc').textContent=BT()};
 const str=(v,n)=>String(v??'').normalize('NFKC').replace(/\s+/g,' ').trim().slice(0,n);
 window.receipt={label(){if(!stop)$('rc').textContent=BT()},clear(){if(stop)end();say('');$('rcI').innerHTML=''}};

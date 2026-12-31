@@ -5,13 +5,14 @@ const A=window.app,$=i=>document.getElementById(i),FONT='"Zen Kaku Gothic New","
 const SEND='https://ririn613.github.io/oishikatta-calendar/#send=';
 let rec=null,blob=null,turn=0,imgs=[],dl=null;
 const day=r=>r.date.slice(0,4)+'年'+A.jp(r.date),on=i=>$(i).checked;
-const K=A.K,facts=r=>[A.until(r),r.genre,r.time?r.time+'分':'',price(r)].filter(Boolean).join('・'),items=r=>on('svA')?r.items:'',steps=r=>on('svA')?r.steps:'',who=r=>on('svA')&&r.who?'一緒に行った人 '+r.who:'';
+const K=A.K,facts=r=>[A.until(r),r.genre,r.time?r.time+'分':'',price(r)].filter(Boolean).join('・'),items=r=>on('svA')?r.items:'',steps=r=>on('svA')?r.steps:'',who=r=>on('svA')&&r.who?A.whoL(r):'';
 // 行き先を載せないときは、食べたものなどを見出しにする
 const R=r=>on('svA')?r:{...r,shop:'',area:''},ttl=r=>{const t=A.titleOf(R(r));return t==='名前なし'?A.K[r.kind].n:t},ate=r=>r.name&&r.name!==ttl(r)?'食べたもの　'+r.name:'',did=r=>r.did&&r.did!==ttl(r)?'したこと　'+r.did:'';
-const where=r=>on('svA')?[r.shop!==ttl(r)&&r.shop,r.kind==='mail'&&r.area?'産地 '+r.area:r.area].filter(Boolean).join('　'):'',price=r=>r.price?(r.kind==='cook'?'材料費 ':'')+r.price.toLocaleString('ja-JP')+'円':'';
+const where=r=>on('svA')?[r.shop!==ttl(r)&&A.shopL(r),A.areaL(r)].filter(Boolean).join('　'):'',hideP=r=>r.kind==='tax'&&!on('svA'),price=r=>hideP(r)?'':A.priceL(r);
+const starT=(r,g)=>r.star?'★'.repeat(r.star)+g+A.STAR[r.star]:r.kind==='life'?'':'★0';
 const tel=r=>on('svA')&&r.tel?'電話 '+r.tel:'';
-const mapT=r=>!on('svA')?'':r.link?(r.kind==='mail'?'商品ページ ':'参考にしたレシピ ')+r.link:A.mapUrl(r)?'地図 '+A.mapUrl(r):'';
-const words=r=>[`${ttl(r)} ${'★'.repeat(r.star)} ${A.STAR[r.star]}`,ate(r),did(r),facts(r),where(r),tel(r),who(r),r.st.map(t=>`【${t}】`).join(''),items(r)&&'\n■材料\n'+items(r),steps(r)&&'\n■作り方\n'+steps(r)+'\n',on('svM')?r.memo:'',day(r),mapT(r)].filter(Boolean).join('\n');
+const mapT=r=>!on('svA')?'':r.link?(A.MA[r.kind]?A.MA[r.kind].l+' ':'参考にしたレシピ ')+r.link:A.mapUrl(r)?'地図 '+A.mapUrl(r):'';
+const words=r=>[`${ttl(r)} ${starT(r,' ')}`.trim(),ate(r),did(r),facts(r),where(r),tel(r),who(r),r.st.map(t=>`【${t}】`).join(''),items(r)&&'\n■材料\n'+items(r),steps(r)&&'\n■作り方\n'+steps(r)+'\n',on('svM')?r.memo:'',day(r),mapT(r)].filter(Boolean).join('\n');
 async function load(u){const b=u.startsWith('data:')?null:await(await fetch(u)).blob(),o=b?URL.createObjectURL(b):u,i=new Image;try{i.src=o;await i.decode();return i}finally{if(b)URL.revokeObjectURL(o)}}
 async function photos(r){const out=[];for(const p of r.pics.slice(0,4))out.push(await load(p.data||await A.url(p.f)));return out}
 function wrap(g,t,w,max){const out=[''];for(const c of t){if(g.measureText(out.at(-1)+c).width>w){if(out.length===max){out[max-1]=out[max-1].slice(0,-1)+'…';break}out.push('')}out[out.length-1]+=c}return out}
@@ -20,7 +21,7 @@ function draw(r,im){
  const W=1080,X=40,IN=X+48,TW=W-IN*2,c=document.createElement('canvas'),g=c.getContext('2d'),f=(w,z)=>g.font=`${w} ${z}px ${FONT}`;
  // 先に文字の行を決めて、高さを出す
  const L=[],add=(t,w,z,col,max,gap)=>{if(!t)return;f(w,z);wrap(g,t.replace(/\s+/g,' '),TW,max).forEach((s,n)=>L.push({s,w,z,col,gap:n?z*.35:gap}))};
- add(ttl(r),900,82,'#2a1712',2,0);add('★'.repeat(r.star)+'　'+A.STAR[r.star],900,46,'#a86400',1,30);
+ add(ttl(r),900,82,'#2a1712',2,0);add(starT(r,'　'),900,46,'#a86400',1,30);
  add(ate(r),900,42,'#2a1712',3,30);add(did(r),900,42,'#2a1712',3,18);add(where(r),700,38,'#2a1712',3,30);add(tel(r),700,34,'#2a1712',1,16);add(who(r),700,34,'#2a1712',1,16);add(facts(r),700,34,'#6e5750',2,20);
  if(on('svM'))add(r.memo,700,38,'#2a1712',4,34);
  // 材料と作り方は、改行をそのまま残す
@@ -51,7 +52,7 @@ function mini(i){
   for(const q of[.7,.5,.35]){const u=c.toDataURL('image/webp',q),v=u.startsWith('data:image/webp')?u:c.toDataURL('image/jpeg',q);if(v.length<42000)return v}}
  return'';
 }
-const pack=(r,im)=>encodeURIComponent(JSON.stringify([r.date,r.name.slice(0,80),on('svA')?r.shop:'',on('svA')?r.area:'',r.genre,r.star,r.st,r.price,on('svM')?r.memo.slice(0,300):'',im[0]?mini(im[0]):'',on('svA')?r.tel:'',window.theme.color,r.kind,items(r),steps(r),on('svA')?r.link:'',r.time,on('svA')?r.who:'',r.end,r.did]));
+const pack=(r,im)=>encodeURIComponent(JSON.stringify([r.date,r.name.slice(0,80),on('svA')?r.shop:'',on('svA')?r.area:'',r.genre,r.star,r.st,hideP(r)?0:r.price,on('svM')?r.memo.slice(0,300):'',im[0]?mini(im[0]):'',on('svA')?r.tel:'',window.theme.color,r.kind,items(r),steps(r),on('svA')?r.link:'',r.time,on('svA')?r.who:'',r.end,r.did]));
 async function make(){
  const r=rec,my=++turn;blob=null;$('svS').disabled=$('svD').disabled=true;$('svE').textContent='画像を作っています…';
  const t=words(r);$('svL').href='https://line.me/R/share?text='+encodeURIComponent(t);$('svT').href='sms:?&body='+encodeURIComponent(t);$('svG').href=SEND+pack(r,[]);
@@ -70,7 +71,7 @@ async function make(){
 const name=()=>`tabetabi-${rec.date}.jpg`,file=()=>new File([blob],name(),{type:'image/jpeg'});
 const canShare=()=>{try{return!inC&&!!navigator.canShare?.({files:[new File(['x'],'x.jpg',{type:'image/jpeg'})]})}catch{return false}};
 function show(r){
- rec=r;imgs=[];const a=(i,has)=>{$(i+'L').hidden=!has;$(i).checked=!!has};a('svP',r.pics.length);a('svA',r.shop||r.area||r.tel||r.items||r.steps||r.link||r.who);$('svAT').textContent={eat:'行き先・場所・電話・地図を載せる',togo:'行き先・場所・電話・地図を載せる',cook:'材料と作り方を載せる',mail:'お店・産地・商品ページを載せる',trip:'行き先・場所・一緒に行った人・地図を載せる'}[r.kind];$('svK').textContent=r.link?(r.kind==='mail'?'商品ページをLINEで送る':'レシピのリンクをLINEで送る'):'地図のリンクをLINEで送る';a('svM',r.memo);
+ rec=r;imgs=[];const a=(i,has)=>{$(i+'L').hidden=!has;$(i).checked=!!has};a('svP',r.pics.length);a('svA',r.shop||r.area||r.tel||r.items||r.steps||r.link||r.who||r.kind==='tax'&&r.price);$('svAT').textContent={eat:'行き先・場所・電話・地図を載せる',togo:'行き先・場所・電話・地図を載せる',cook:'材料と作り方を載せる',mail:'お店・産地・商品ページを載せる',tax:'寄付先・寄付した金額・返礼品のページを載せる',trip:'行き先・場所・電話・一緒に行った人・地図を載せる',life:'場所・一緒にいた人・地図を載せる'}[r.kind];$('svK').textContent=r.link?(A.MA[r.kind]?A.MA[r.kind].l+'をLINEで送る':'レシピのリンクをLINEで送る'):'地図のリンクをLINEで送る';a('svM',r.memo);
  $('svI').removeAttribute('src');$('svS').hidden=!canShare();$('svG').hidden=!inC;$('svD').hidden=inC&&!dl;if(!$('sv').open)$('sv').showModal();$('sv').scrollTop=0;make();
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-share]'),r=b&&A.find(b.dataset.share);if(r)show(r)});
